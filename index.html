@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Câu Cá Vạn Cân - Ocean Master</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #bae6fd; font-family: 'Lexend', sans-serif; }
+        .btn-3d { transition: all 0.1s ease-out; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
+        .btn-3d:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.1); }
+        .hud-glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.4); }
+        
+        @keyframes fly-to-score {
+            0% { transform: translate(var(--sx), var(--sy)) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(40px, 40px) scale(0.1) rotate(360deg); opacity: 0; }
+        }
+        .catching-fly { 
+            position: absolute; top: 0; left: 0; pointer-events: none; z-index: 200; 
+            animation: fly-to-score 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
+        }
+
+        @keyframes star-pop {
+            0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(360deg); opacity: 0; }
+        }
+        .confetti-star { position: absolute; pointer-events: none; z-index: 201; animation: star-pop 0.6s ease-out forwards; font-size: 20px; }
+
+        .shake-active { animation: catch-shake 0.1s linear infinite; }
+        @keyframes catch-shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-2px, 2px); }
+            50% { transform: translate(2px, -2px); }
+            75% { transform: translate(-2px, -2px); }
+        }
+
+        .water-bubble { animation: bubble-float 2s ease-out forwards; pointer-events: none; }
+        @keyframes bubble-float {
+            0% { transform: translateY(0) scale(0.3); opacity: 0; }
+            20% { opacity: 0.7; }
+            100% { transform: translateY(-130px) scale(1.2); opacity: 0; }
+        }
+
+        .ambient-bubble { animation: ambient-float 15s linear infinite; opacity: 0.2; }
+        @keyframes ambient-float {
+            0% { transform: translate(0, 0); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translate(40px, -850px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+        const SCREEN_WIDTH = 1600; 
+        const SCREEN_HEIGHT = 900;
+        const OCEAN_TOP = 220;
+        const HITBOX_MULTIPLIER = 0.85; 
+
+        const svgToB64 = (s) => `data:image/svg+xml;base64,${window.btoa(unescape(encodeURIComponent(s)))}`;
+
+        // --- ĐỊNH NGHĨA SINH VẬT BIỂN ---
+        const FISH_DATA = {
+            ca_be: { // 🐟 Cá Bé: Vàng nhạt + Chấm bi + Mang
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80">
+                    <g transform="translate(50,40)">
+                        <path d="M -25 0 L -48 -25 L -48 25 Z" fill="#FFF9C4" stroke="#000" stroke-width="3">
+                            <animateTransform attributeName="transform" type="rotate" values="-15 -25 0; 15 -25 0; -15 -25 0" dur="0.5s" repeatCount="indefinite" />
+                        </path>
+                        <ellipse cx="10" cy="0" rx="38" ry="28" fill="#FFF9C4" stroke="#000" stroke-width="3"/>
+                        <path d="M 15 -15 Q 10 0 15 15" fill="none" stroke="#000" stroke-width="1.5" opacity="0.4"/>
+                        <circle cx="5" cy="-8" r="3" fill="#FBC02D" opacity="0.6"/>
+                        <circle cx="-5" cy="5" r="2.5" fill="#FBC02D" opacity="0.6"/>
+                        <circle cx="30" cy="-6" r="10" fill="white" stroke="#000" stroke-width="2"/>
+                        <circle cx="30" cy="-6" r="5" fill="black"><animate attributeName="ry" values="5;0.5;5" dur="3s" repeatCount="indefinite" /></circle>
+                        <text x="35" y="-18" font-size="20">❤️<animate attributeName="y" values="-18;-55" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="2s" repeatCount="indefinite"/></text>
+                    </g>
+                </svg>`),
+                width: 100, height: 80, rx: 45, ry: 30, val: 2, color: "#FFF9C4"
+            },
+            ca_xinh: { // 🐠 Cá Xinh: Hồng + Sọc kẻ + Mang
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90">
+                    <g transform="translate(60,45)">
+                        <path d="M -35 0 C -60 -35 -95 -15 -35 12 C -95 35 -60 55 -35 0" fill="#F8BBD9" stroke="#000" stroke-width="3">
+                            <animateTransform attributeName="transform" type="rotate" values="-12 -35 0; 12 -35 0; -12 -35 0" dur="0.6s" repeatCount="indefinite" />
+                        </path>
+                        <ellipse cx="5" cy="0" rx="52" ry="38" fill="#F8BBD9" stroke="#000" stroke-width="3"/>
+                        <path d="M -10 18 V -18 M 10 20 V -20 M 30 18 V -18" stroke="white" stroke-width="12" opacity="0.3" stroke-linecap="round"/>
+                        <path d="M 22 -18 Q 15 0 22 18" fill="none" stroke="#D81B60" stroke-width="2" opacity="0.5"/>
+                        <circle cx="28" cy="-10" r="7" fill="black"><animate attributeName="ry" values="7;0.5;7" dur="4s" repeatCount="indefinite"/></circle>
+                        <text x="15" y="-30" font-size="22">💕</text>
+                    </g>
+                </svg>`),
+                width: 120, height: 90, rx: 60, ry: 45, val: 5, color: "#F8BBD9"
+            },
+            ca_to: { // 🦈 Cá Mập
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120">
+                    <g transform="translate(90,60)">
+                        <path d="M -60 0 L -95 -45 L -85 0 L -95 45 Z" fill="#546E7A" stroke="#000" stroke-width="3">
+                            <animateTransform attributeName="transform" type="rotate" values="-10 -60 0; 10 -60 0; -10 -60 0" dur="0.4s" repeatCount="indefinite" />
+                        </path>
+                        <path d="M -20 -35 L 10 -75 L 35 -35 Z" fill="#546E7A" stroke="#000" stroke-width="3"/>
+                        <path d="M 85 0 C 85 -55 -75 -55 -85 0 C -75 55 85 55 85 0 Z" fill="#78909C" stroke="#000" stroke-width="3" />
+                        <path d="M 35 -15 V 15 M 45 -12 V 12 M 55 -10 V 10" stroke="#000" stroke-width="2" opacity="0.3" stroke-linecap="round"/>
+                        <circle cx="55" cy="-15" r="5" fill="black"/>
+                        <text x="0" y="-55" font-size="35">👑</text>
+                    </g>
+                </svg>`),
+                width: 170, height: 110, rx: 80, ry: 50, val: 20, color: "#78909C"
+            },
+            ca_den: { // 💡 Cá Lồng Đèn
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120">
+                    <defs><radialGradient id="gl_legend" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#00E5FF"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
+                    <g transform="translate(70,60)">
+                        <path d="M -50 0 L -78 -28 L -78 28 Z" fill="#37474F" stroke="#000" stroke-width="2.5">
+                            <animateTransform attributeName="transform" type="rotate" values="-15 -50 0; 15 -50 0; -15 -50 0" dur="0.6s" repeatCount="indefinite" />
+                        </path>
+                        <circle cx="55" cy="-45" r="30" fill="url(#gl_legend)" opacity="0.8"><animate attributeName="opacity" values="0.8;0.3;0.8" dur="1s" repeatCount="indefinite"/></circle>
+                        <circle cx="55" cy="-45" r="10" fill="#00E5FF" stroke="#fff" stroke-width="2"/>
+                        <path d="M 10 -30 Q 45 -40 55 -45" fill="none" stroke="#37474F" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="0" cy="0" rx="55" ry="42" fill="#263238" stroke="#000" stroke-width="3"/>
+                        <circle cx="30" cy="-10" r="7" fill="#00E5FF"/>
+                    </g>
+                </svg>`),
+                width: 120, height: 120, rx: 60, ry: 55, val: 30, color: "#00E5FF"
+            },
+            squid: { // 🦑 Mực Neon
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150">
+                    <g transform="translate(50,75)">
+                        <path d="M 0 -65 L -35 -10 Q 0 0 35 -10 Z" fill="#F48FB1" stroke="#000" stroke-width="3"/>
+                        <rect x="-25" y="-15" width="50" height="45" rx="18" fill="#F48FB1" stroke="#000" stroke-width="3"/>
+                        <g stroke="#AD1457" stroke-width="8" stroke-linecap="round" fill="none">
+                            <path d="M -15 25 Q -15 55 -25 70"><animate attributeName="d" values="M -15 25 Q -15 55 -25 70; M -15 25 Q -30 55 -15 70; M -15 25 Q -15 55 -25 70" dur="1.2s" repeatCount="indefinite"/></path>
+                            <path d="M 0 30 V 75"><animate attributeName="d" values="M 0 30 V 75; M 0 30 Q 10 60 0 75; M 0 30 V 75" dur="1.5s" repeatCount="indefinite"/></path>
+                            <path d="M 15 25 Q 15 55 25 70"><animate attributeName="d" values="M 15 25 Q 15 55 25 70; M 15 25 Q 30 55 15 70; M 15 25 Q 15 55 25 70" dur="1.1s" repeatCount="indefinite"/></path>
+                        </g>
+                        <circle cx="-10" cy="3" r="7" fill="white" stroke="#000"/><circle cx="10" cy="3" r="7" fill="white" stroke="#000"/>
+                    </g>
+                </svg>`),
+                width: 90, height: 140, rx: 45, ry: 65, val: 12, color: "#F48FB1"
+            },
+            boss_van_can: { // 🏆 BOSS VẠN CÂN
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">
+                    <g transform="translate(150,100)">
+                        <path d="M -85 0 Q -155 -80 -145 0 Q -155 80 -85 0" fill="#FF8F00" stroke="#000" stroke-width="4">
+                            <animateTransform attributeName="transform" type="rotate" values="-15 -85 0; 15 -85 0; -15 -85 0" dur="0.3s" repeatCount="indefinite" />
+                        </path>
+                        <ellipse cx="10" cy="0" rx="120" ry="95" fill="#FFD600" stroke="#000" stroke-width="6"/>
+                        <path d="M -20 -30 Q -10 -20 0 -30 M 10 -10 Q 20 0 30 -10" fill="none" stroke="#FF6F00" stroke-width="3" opacity="0.5"/>
+                        <circle cx="70" cy="-35" r="25" fill="white" stroke="#000" stroke-width="4"/><circle cx="75" cy="-35" r="12" fill="black"/>
+                        <text x="-30" y="-125" font-size="60">🏆</text>
+                    </g>
+                </svg>`),
+                width: 250, height: 200, rx: 125, ry: 100, val: 100, color: "#FFD600"
+            },
+            trash_bottle: {
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 120"><rect x="15" y="5" width="30" height="25" rx="5" fill="#90A4AE" stroke="#000" stroke-width="3"/><rect x="10" y="30" width="40" height="80" rx="10" fill="#ECEFF1" stroke="#000" stroke-width="3" opacity="0.8"/></svg>`),
+                width: 60, height: 110, rx: 30, ry: 55, val: -5, color: "#B0BEC5"
+            },
+            trash_boot: {
+                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M 25 20 V 70 Q 25 90 55 90 H 85 V 70 H 55 V 20 Z" fill="#5D4037" stroke="#000" stroke-width="4"/></svg>`),
+                width: 80, height: 80, rx: 40, ry: 40, val: -10, color: "#5D4037"
+            }
+        };
+
+        // --- COMPONENTS ---
+        const WaterBubble = ({ x, y, color }) => (
+            <g transform={`translate(${x}, ${y})`} className="water-bubble">
+                <circle r="7" fill="none" stroke={color || "white"} strokeWidth="1.2" opacity="0.6" />
+                <circle cx="-2.5" cy="-2.5" r="2" fill="white" opacity="0.8" />
+            </g>
+        );
+
+        function App() {
+            const [gameState, setGameState] = useState('idle'); 
+            const [studentName, setStudentName] = useState("");
+            const [tempName, setTempName] = useState("");
+            const [money, setMoney] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(30);
+            const [comboCount, setComboCount] = useState(0);
+            const [leaderboard, setLeaderboard] = useState(() => JSON.parse(localStorage.getItem('fish_legend_v2')) || []);
+            const [hookPos, setHookPos] = useState({ x: SCREEN_WIDTH / 2, y: OCEAN_TOP - 20 });
+            const [hookStatus, setHookStatus] = useState('idle');
+            const [activeFish, setActiveFish] = useState([]);
+            const [activeCatch, setActiveCatch] = useState(null);
+            const [toast, setToast] = useState(null);
+            const [flyFish, setFlyFish] = useState(null);
+            const [confetti, setConfetti] = useState([]);
+            const [isShaking, setIsShaking] = useState(false);
+            const [bubbles, setBubbles] = useState([]);
+
+            const bossSpawnedRef = useRef(false);
+            const currentHookY = useRef(OCEAN_TOP - 20);
+            const requestRef = useRef();
+
+            const createFish = useCallback((existing = []) => {
+                const rand = Math.random();
+                let type;
+                if (rand < 0.10 && !bossSpawnedRef.current) { type = 'boss_van_can'; bossSpawnedRef.current = true; }
+                else if (rand < 0.18) type = 'ca_den';
+                else if (rand < 0.30) type = 'ca_to';
+                else if (rand < 0.45) type = 'squid';
+                else if (rand < 0.58) type = 'ca_xinh';
+                else if (rand < 0.80) type = 'ca_be'; 
+                else type = Math.random() > 0.5 ? 'trash_bottle' : 'trash_boot'; // 20% RÁC
+
+                const dir = Math.random() > 0.5 ? 1 : -1;
+                let y; let attempts = 0;
+                do { y = OCEAN_TOP + 120 + Math.random() * 480; attempts++; } 
+                while (existing.some(f => Math.abs(f.y - y) < 180) && attempts < 100);
+
+                return { id: Math.random(), type, x: dir === 1 ? -600 : SCREEN_WIDTH + 600, y, direction: dir, speed: type.includes('trash') ? 1.2 : (type.includes('boss') ? 2.4 : 3.5 + Math.random() * 4.8), waveOffset: Math.random() * Math.PI * 2 };
+            }, []);
+
+            useEffect(() => { if(activeFish.length === 0) { const initial = []; for(let i=0; i<18; i++) { const nf = createFish(initial); initial.push(nf); } setActiveFish(initial); } }, [createFish]);
+
+            const triggerConfetti = (x, y) => {
+                const stars = Array.from({length: 12}).map((_, i) => ({ id: Math.random(), x, y, tx: (Math.random()-0.5) * 350, ty: (Math.random()-0.5) * 350 }));
+                setConfetti(stars);
+                setTimeout(() => setConfetti([]), 700);
+            };
+
+            const animate = useCallback(() => {
+                setActiveFish(prev => prev.map(f => {
+                    let nx = f.x + (f.direction * f.speed);
+                    if (f.direction === 1 && nx > SCREEN_WIDTH + 800) nx = -600;
+                    if (f.direction === -1 && nx < -800) nx = SCREEN_WIDTH + 600;
+                    if (Math.random() < 0.02) {
+                        setBubbles(pb => [...pb.slice(-20), { id: Math.random(), x: f.x, y: f.y + Math.sin(f.waveOffset)*28, color: FISH_DATA[f.type].color }]);
+                    }
+                    return { ...f, x: nx, waveOffset: f.waveOffset + 0.05 };
+                }));
+
+                if (hookStatus === 'dropping') {
+                    if (currentHookY.current < SCREEN_HEIGHT - 80) { currentHookY.current += 19; } else { setHookStatus('retracting'); }
+                    setHookPos(p => ({ ...p, y: currentHookY.current }));
+                    setActiveFish(prev => {
+                        const hit = prev.find(f => {
+                            const dx = Math.abs(f.x - SCREEN_WIDTH/2);
+                            const dy = Math.abs((f.y + Math.sin(f.waveOffset)*28) - currentHookY.current);
+                            return (dx*dx)/(FISH_DATA[f.type].rx*FISH_DATA[f.type].rx) + (dy*dy)/(FISH_DATA[f.type].ry*FISH_DATA[f.type].ry) <= HITBOX_MULTIPLIER;
+                        });
+                        if (hit) {
+                            setActiveCatch(hit.type); setHookStatus('retracting');
+                            if (FISH_DATA[hit.type].val >= 15 || hit.type.includes('trash')) setIsShaking(true); 
+                            return [...prev.filter(x => x.id !== hit.id), createFish(prev)];
+                        }
+                        return prev;
+                    });
+                } else if (hookStatus === 'retracting') {
+                    const weight = activeCatch ? Math.abs(FISH_DATA[activeCatch].val) : 0;
+                    if (currentHookY.current > OCEAN_TOP - 20) { currentHookY.current -= Math.max(7, 36 - weight * 1.5); } else {
+                        setIsShaking(false);
+                        if (activeCatch) {
+                            const data = FISH_DATA[activeCatch]; 
+                            let val = data.val; 
+                            let next = comboCount + 1; 
+                            let isTrash = activeCatch.includes('trash');
+                            let msg = `${val} CÂN`;
+                            
+                            if (activeCatch === 'boss_van_can') {
+                                msg = "CÁ VẠN CÂN !!!"; triggerConfetti(SCREEN_WIDTH/2, OCEAN_TOP);
+                            } else if (isTrash) {
+                                msg = "NHẶT ĐƯỢC RÁC !!!"; next = 0;
+                            } else if (next === 3) {
+                                val *= 2; next = 0; msg = `🔥 COMBO: ${val} CÂN`;
+                            }
+                            
+                            setFlyFish({ type: activeCatch, x: SCREEN_WIDTH/2, y: OCEAN_TOP });
+                            const catchVal = val; 
+                            setTimeout(() => { 
+                                setMoney(prev => Math.max(0, prev + catchVal));
+                                setFlyFish(null); 
+                            }, 850);
+
+                            setToast({ text: msg, bad: isTrash, isBoss: activeCatch === 'boss_van_can' });
+                            setTimeout(() => setToast(null), 1800); setActiveCatch(null);
+                        } else { setComboCount(0); }
+                        currentHookY.current = OCEAN_TOP - 20; setHookStatus('idle');
+                    }
+                    setHookPos(p => ({ ...p, y: currentHookY.current }));
+                }
+                requestRef.current = requestAnimationFrame(animate);
+            }, [hookStatus, activeCatch, createFish, comboCount]);
+
+            useEffect(() => { requestRef.current = requestAnimationFrame(animate); return () => cancelAnimationFrame(requestRef.current); }, [animate]);
+
+            useEffect(() => {
+                if (gameState === 'playing' && typeof timeLeft === 'number' && timeLeft > 0) { 
+                    const timer = setInterval(() => setTimeLeft(t => t - 1), 1000); return () => clearInterval(timer); 
+                } else if (timeLeft === 0 && gameState === 'playing') {
+                    setGameState('result');
+                    const next = [...leaderboard, { name: studentName || "ẨN DANH", score: money }].sort((a,b) => b.score - a.score).slice(0, 5);
+                    setLeaderboard(next); localStorage.setItem('fish_legend_v2', JSON.stringify(next));
+                }
+            }, [gameState, timeLeft, money, studentName, leaderboard]);
+
+            const startGame = (mode) => { bossSpawnedRef.current = false; setStudentName(tempName.trim().toUpperCase() || "ẨN DANH"); setGameState('playing'); setTimeLeft(mode === 'Classic' ? '∞' : 30); setMoney(0); setComboCount(0); setHookStatus('idle'); currentHookY.current = OCEAN_TOP - 20; };
+
+            return (
+                <div className={`w-full h-full relative overflow-hidden ${isShaking ? 'shake-active' : ''}`}>
+                    {flyFish && (
+                        <div className="catching-fly" style={{'--sx': `${flyFish.x}px`, '--sy': `${flyFish.y}px`}}>
+                            <img src={FISH_DATA[flyFish.type].src()} style={{width: flyFish.type === 'boss_van_can' ? 140 : 70}} />
+                        </div>
+                    )}
+                    {confetti.map(s => (
+                        <div key={s.id} className="confetti-star" style={{left: s.x, top: s.y, '--tx': `${s.tx}px`, '--ty': `${s.ty}px`}}>⭐</div>
+                    ))}
+
+                    {/* HUD */}
+                    {gameState === 'playing' && (
+                        <div className="absolute top-0 w-full p-3 flex justify-between items-start z-50 pointer-events-none">
+                            <div className="flex flex-col gap-1 pointer-events-auto">
+                                <div className="hud-glass px-3 py-1 rounded-full shadow-md h-7 flex items-center">
+                                    <p className="text-[10px] font-black uppercase">{studentName}: <span className="text-indigo-600 ml-1 font-black">{money} ⭐</span></p>
+                                </div>
+                                <div className="hud-glass px-2 py-0.5 rounded-full w-fit"><p className="text-[8px] font-black uppercase text-indigo-400">Combo: {comboCount}/3</p></div>
+                            </div>
+                            {toast && <div className="toast-animate"><div className={`hud-glass px-6 py-2 rounded-full border-2 shadow-xl ${toast.bad ? 'border-red-500 bg-red-50/80' : 'border-yellow-400'}`}><span className={`font-black uppercase tracking-tight ${toast.isBoss ? 'text-2xl text-orange-600 italic' : 'text-sm text-slate-800'}`}>{toast.text}</span></div></div>}
+                            <div className="hud-glass px-3 py-1 rounded-full pointer-events-auto flex items-center h-7"><span className="text-[10px] font-black uppercase">{timeLeft}{typeof timeLeft === 'number' ? 's' : ''}</span></div>
+                        </div>
+                    )}
+
+                    {/* MENU */}
+                    {gameState !== 'playing' && (
+                        <div className="absolute inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                            <div className="hud-glass p-5 rounded-[2rem] shadow-2xl flex flex-col items-center gap-3 max-w-[260px] w-full border-white/50 animate-in zoom-in duration-300">
+                                <h1 className="text-lg font-black text-indigo-900 italic uppercase leading-none">CÂU CÁ VẠN CÂN</h1>
+                                {gameState === 'result' && <div className="text-center w-full py-2 bg-indigo-50/50 rounded-xl border border-indigo-100"><p className="text-[9px] font-bold text-slate-500 uppercase">KẾT QUẢ</p><h2 className="text-3xl font-black text-indigo-600 leading-none">{money} ⭐</h2></div>}
+                                <div className="w-full bg-white/40 p-2.5 rounded-xl border border-white/30">
+                                    <h3 className="text-[9px] font-black text-indigo-800 uppercase mb-1.5 italic">🏆 BẢNG VÀNG</h3>
+                                    <div className="space-y-1 max-h-[80px] overflow-y-auto pr-1">
+                                        {leaderboard.map((e, i) => (
+                                            <div key={i} className="flex justify-between text-[10px] font-bold text-slate-700 border-b border-white/10 pb-0.5">
+                                                <span>{i+1}. {e.name.length > 10 ? e.name.substring(0, 8) + '..' : e.name}</span>
+                                                <span className="text-indigo-600">{e.score}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <input type="text" placeholder="TÊN BẠN..." value={tempName} onChange={(e) => setTempName(e.target.value)} className="w-full px-4 py-2 rounded-lg border-2 text-center font-bold text-xs focus:outline-none uppercase bg-white/80 shadow-inner" />
+                                <div className="w-full flex flex-col gap-2"><button onClick={() => startGame(30)} className="btn-3d w-full py-2 bg-indigo-600 text-white text-xs font-black rounded-lg uppercase">30 Giây</button><button onClick={() => startGame('Classic')} className="btn-3d w-full py-2 bg-emerald-600 text-white text-xs font-black rounded-lg uppercase">Cổ điển</button></div>
+                            </div>
+                        </div>
+                    )}
+
+                    <svg viewBox={`0 0 ${SCREEN_WIDTH} ${SCREEN_HEIGHT}`} className="w-full h-full" preserveAspectRatio="xMidYMid slice">
+                        <defs><linearGradient id="ocean_g_pro_v_legend" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#3b82f6" stopOpacity="0.2"/><stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.5"/></linearGradient></defs>
+                        <rect width={SCREEN_WIDTH} height={OCEAN_TOP} fill="#bae6fd" />
+                        <rect y={OCEAN_TOP} width={SCREEN_WIDTH} height={SCREEN_HEIGHT - OCEAN_TOP} fill="url(#ocean_g_pro_v_legend)" />
+                        
+                        {/* BONG BÓNG NƯỚC NỀN */}
+                        {[...Array(12)].map((_, i) => (
+                            <g key={i} className="ambient-bubble" style={{ animationDelay: `${i * 1.5}s` }}>
+                                <circle cx={Math.random() * SCREEN_WIDTH} cy={SCREEN_HEIGHT + 100} r={4 + Math.random() * 8} fill="none" stroke="white" strokeWidth="1" opacity="0.3" />
+                                <circle cx={Math.random() * SCREEN_WIDTH - 2} cy={SCREEN_HEIGHT + 100 - 2} r={2} fill="white" opacity="0.3" />
+                            </g>
+                        ))}
+
+                        <path d={`M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP - 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z`} fill="#fff" opacity="0.1">
+                            <animate attributeName="d" values="M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP - 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z; M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP + 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z; M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP - 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z" dur="4s" repeatCount="indefinite" />
+                        </path>
+
+                        {bubbles.map(b => (
+                            <WaterBubble key={b.id} x={b.x} y={b.y} color={b.color} />
+                        ))}
+
+                        {activeFish.map(f => (
+                            <g key={f.id} transform={`translate(${f.x}, ${f.y + Math.sin(f.waveOffset)*28}) scale(${f.direction}, 1)`}>
+                                <ellipse cx="0" cy="20" rx="35" ry="10" fill="black" opacity="0.1" />
+                                <image href={FISH_DATA[f.type].src()} x={-FISH_DATA[f.type].width/2} y={-FISH_DATA[f.type].height/2} width={FISH_DATA[f.type].width} height={FISH_DATA[f.type].height} />
+                            </g>
+                        ))}
+
+                        <g>
+                            <line x1={hookPos.x + (isShaking ? Math.sin(Date.now()*0.1)*5 : 0)} y1={-500} x2={hookPos.x + (isShaking ? Math.sin(Date.now()*0.1)*5 : 0)} y2={hookPos.y} stroke="#fb923c" strokeWidth="9" strokeLinecap="round" />
+                            <g transform={`translate(${hookPos.x + (isShaking ? Math.sin(Date.now()*0.1)*5 : 0)}, ${hookPos.y})`}>
+                                <path d="M -8 -10 Q -8 15 8 15 Q 18 15 18 -2" fill="none" stroke="#B8860B" strokeWidth="10" strokeLinecap="round" />
+                                {activeCatch && (
+                                    <g transform="translate(0, 50) scale(0.35)">
+                                        <image href={FISH_DATA[activeCatch].src()} x={-FISH_DATA[activeCatch].width/2} y={-FISH_DATA[activeCatch].height/2} width={FISH_DATA[activeCatch].width} height={FISH_DATA[activeCatch].height} />
+                                    </g>
+                                )}
+                            </g>
+                        </g>
+                    </svg>
+
+                    {gameState === 'playing' && (
+                        <div className="absolute top-[70px] right-6 z-50">
+                            <button onClick={() => { if(hookStatus==='idle'){setHookStatus('dropping');} else if(hookStatus==='dropping'){setHookStatus('retracting');} }} disabled={hookStatus==='retracting'} className={`btn-3d w-12 h-12 rounded-full flex items-center justify-center text-white ${hookStatus === 'idle' ? 'bg-emerald-500 shadow-[0_4px_0_#065f46]' : 'bg-orange-500 shadow-[0_4px_0_#9a3412]'} ${hookStatus === 'retracting' ? 'opacity-40' : ''}`}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="M7 22 17 2"/><path d="M15 4 19 8"/><path d="M11 16c0 1.7 1.3 3 3 3s3-1.3 3-3v-2"/></svg></button>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
