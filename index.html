@@ -1,410 +1,872 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Câu Cá Vạn Cân - Ocean Master</title>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;700;900&display=swap" rel="stylesheet">
-    <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #bae6fd; font-family: 'Lexend', sans-serif; }
-        .btn-3d { transition: all 0.1s ease-out; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
-        .btn-3d:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.1); }
-        .hud-glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.4); }
-        
-        @keyframes fly-to-score {
-            0% { transform: translate(var(--sx), var(--sy)) scale(1) rotate(0deg); opacity: 1; }
-            100% { transform: translate(40px, 40px) scale(0.1) rotate(360deg); opacity: 0; }
-        }
-        .catching-fly { 
-            position: absolute; top: 0; left: 0; pointer-events: none; z-index: 200; 
-            animation: fly-to-score 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Câu Cá Vạn Cân - game câu cá vui, vừa chơi vừa học từ vựng tiếng Anh.">
+<meta name="theme-color" content="#7dd3fc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lexend:wght@400;600;700;900&display=swap" rel="stylesheet">
+<title>Câu Cá Vạn Cân - Ocean Master</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#bfe6ff;font-family:'Baloo 2','Lexend',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;color:#6b3fa0}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+#app{position:relative;width:100%;height:100%;overflow:hidden}
+#stage{width:100%;height:100%;display:block}
 
-        @keyframes star-pop {
-            0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 1; }
-            100% { transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(360deg); opacity: 0; }
-        }
-        .confetti-star { position: absolute; pointer-events: none; z-index: 201; animation: star-pop 0.6s ease-out forwards; font-size: 20px; }
+/* ===== CUTE THEME ===== */
+.glass{background:rgba(255,255,255,.95);border:3px solid #fff;box-shadow:0 5px 0 #f9a8d4,0 12px 24px rgba(236,72,153,.2)}
+.pop3d{transition:transform .12s,filter .12s}
+.pop3d:hover{filter:brightness(1.05)}
+.pop3d:active{transform:translateY(3px) scale(.97)!important}
 
-        .shake-active { animation: catch-shake 0.1s linear infinite; }
-        @keyframes catch-shake {
-            0%, 100% { transform: translate(0, 0); }
-            25% { transform: translate(-2px, 2px); }
-            50% { transform: translate(2px, -2px); }
-            75% { transform: translate(-2px, -2px); }
-        }
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:50;pointer-events:none}
+.hud-card{padding:8px 16px;border-radius:26px;max-width:66vw}
+.hc-top{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800}
+.hc-score{display:flex;align-items:center;gap:6px}
+.hc-top b{color:#ec4899}
+.combo{display:flex;gap:2px}
+.combo i{font-style:normal;font-size:18px;line-height:1;transition:transform .2s}
+.combo i::before{content:'\2661';color:#f9a8d4}
+.combo i.on{transform:scale(1.25)}
+.combo i.on::before{content:'\2665';color:#ec4899;text-shadow:0 0 8px #f9a8d4}
+.hc-target{display:flex;align-items:center;gap:10px;margin-top:6px;padding-top:6px;border-top:3px dotted #fbcfe8;cursor:pointer;white-space:nowrap}
+.hc-target.pop{animation:tpop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tpop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.t-emoji{font-size:30px;line-height:1;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff7ed,#ffe4f1);border-radius:50%;box-shadow:0 0 0 3px #fbcfe8}
+.t-col{display:flex;flex-direction:column;line-height:1.15}
+.t-lab{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c026d3}
+.t-word{font-size:19px;font-weight:800;color:#9d174d}
+.t-word small{font-size:13px;color:#14b8a6;font-weight:700}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;font-weight:800;font-size:18px;white-space:nowrap}
+#hudTime{min-width:38px;font-variant-numeric:tabular-nums;color:#ec4899;text-align:center}
 
-        .water-bubble { animation: bubble-float 2s ease-out forwards; pointer-events: none; }
-        @keyframes bubble-float {
-            0% { transform: translateY(0) scale(0.3); opacity: 0; }
-            20% { opacity: 0.7; }
-            100% { transform: translateY(-130px) scale(1.2); opacity: 0; }
-        }
+/* Toast */
+#toastWrap{position:absolute;left:50%;top:78px;transform:translateX(-50%);pointer-events:none;z-index:55}
+.toast{white-space:nowrap;text-align:center;font-weight:800;animation:tin .35s cubic-bezier(.34,1.56,.64,1) both}
+.toast.glass{background:none;border:0;box-shadow:none;padding:2px 0;color:#fff;font-size:22px;text-shadow:0 3px 0 #ec4899,0 0 14px rgba(236,72,153,.6)}
+.toast.big.glass{font-size:28px}
+.toast.bad.glass{text-shadow:0 3px 0 #e11d48,0 0 14px rgba(225,29,72,.6)}
+@keyframes tin{from{transform:translateY(-12px) scale(.8);opacity:0}to{transform:none;opacity:1}}
 
-        .ambient-bubble { animation: ambient-float 15s linear infinite; opacity: 0.2; }
-        @keyframes ambient-float {
-            0% { transform: translate(0, 0); opacity: 0; }
-            10% { opacity: 0.3; }
-            90% { opacity: 0.3; }
-            100% { transform: translate(40px, -850px); opacity: 0; }
-        }
-    </style>
+/* Word card */
+.word-card{position:absolute;right:14px;bottom:20px;z-index:60;cursor:pointer;border-radius:32px;padding:12px 24px;text-align:center;min-width:190px;max-width:88%;border:3px dashed #d8b4fe;box-shadow:0 6px 0 #c4b5fd,0 14px 26px rgba(139,92,246,.2);animation:wcin .45s cubic-bezier(.34,1.56,.64,1) both}
+.word-card.bad{border-color:#fb7185;box-shadow:0 6px 0 #fda4af,0 14px 26px rgba(244,63,94,.2)}
+.wc-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.wc-emoji{font-size:44px;line-height:1}
+.wc-en{font-size:28px;font-weight:800;color:#8b5cf6;line-height:1}
+.word-card.bad .wc-en{color:#e11d48}
+.wc-vi{font-size:16px;font-weight:700;color:#14b8a6;margin-top:4px}
+.wc-tag{position:absolute;top:-14px;right:-8px;background:linear-gradient(135deg,#f9a8d4,#ec4899);color:#fff;font-size:11px;font-weight:800;padding:3px 11px;border-radius:999px;border:2px solid #fff;animation:npulse .7s ease-in-out infinite alternate}
+@keyframes wcin{0%{transform:translateY(40px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes npulse{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.14) rotate(-6deg)}}
+
+/* Sound */
+.sound-wrap{position:absolute;left:14px;bottom:24px;z-index:50}
+.sound-btn{width:44px;height:44px;border-radius:50%;font-size:19px;display:flex;align-items:center;justify-content:center}
+
+/* Rod */
+.rod .tap-ring{transform-origin:800px 76px;animation:tapr 1.6s ease-out infinite}
+@keyframes tapr{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.3);opacity:0}}
+.rod.busy .tap-ring{display:none}
+.rod-label{transition:opacity .2s}
+.rod.busy .rod-label{opacity:0}
+
+/* Menu */
+#menu{position:absolute;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 20%,rgba(255,214,235,.65),rgba(196,181,253,.78));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.m-card{width:100%;max-width:370px;max-height:96vh;overflow-y:auto;border-radius:40px;padding:22px 22px 26px;display:flex;flex-direction:column;gap:13px;align-items:center;background:#fffafd;position:relative}
+.m-mascot{width:104px;margin-top:-8px;filter:drop-shadow(0 6px 0 rgba(249,168,212,.5));animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+.m-kicker{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#c084fc}
+.m-title{font-size:30px;font-weight:800;line-height:1.2;text-align:center;color:#8b5cf6}
+.m-title span{display:block;font-size:44px;line-height:1.15;padding:2px 0;background:linear-gradient(90deg,#f472b6,#a78bfa,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #fbcfe8)}
+.m-box{width:100%;background:#fff0f7;border:2px dashed #f9a8d4;border-radius:24px;padding:12px 14px}
+.m-list{max-height:116px;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.m-list.tall{max-height:320px;min-height:120px}
+.m-row{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:#6b3fa0;border-bottom:2px dotted #fbcfe8;padding:5px 0}
+.m-row b{color:#ec4899}
+.m-empty{font-size:14px;color:#a78bba;font-weight:700;text-align:center;padding:12px 0}
+.rk{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;background:#ede9fe;color:#8b5cf6;font-size:13px;font-weight:800;margin-right:8px}
+.rk.r1{background:#fde68a;color:#92400e}.rk.r2{background:#e2e8f0;color:#334155}.rk.r3{background:#fed7aa;color:#9a3412}
+.m-input{width:100%;padding:12px 16px;border-radius:999px;border:3px solid #fbcfe8;background:#fff;text-align:center;font-weight:800;font-size:16px;color:#7c3aed;outline:none}
+.m-input::placeholder{color:#d8b4d8}
+.m-input:focus{border-color:#f472b6;box-shadow:0 0 0 4px rgba(244,114,182,.18)}
+.m-btn{width:100%;padding:12px;border-radius:999px;border:3px solid #fff;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.m-btn.green{background:linear-gradient(180deg,#99f6e4,#2dd4bf);box-shadow:0 5px 0 #0f766e}
+.m-btn.ghost{background:#fff;color:#db2777;border:3px solid #fbcfe8;box-shadow:0 5px 0 #f9a8d4;text-shadow:none}
+.m-btn svg{vertical-align:-4px;margin-right:6px}
+.m-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.m-mode{padding:10px 4px;border-radius:26px;border:3px solid #fff;color:#fff;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;line-height:1.05;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.m-mode b{font-size:30px}
+.m-mode:nth-child(1){background:linear-gradient(180deg,#99f6e4,#2dd4bf);box-shadow:0 5px 0 #0f766e}
+.m-mode:nth-child(2){background:linear-gradient(180deg,#c4b5fd,#8b5cf6);box-shadow:0 5px 0 #6d28d9}
+.m-mode:nth-child(3){background:linear-gradient(180deg,#fda4af,#f43f5e);box-shadow:0 5px 0 #be123c}
+.m-tabs{display:flex;gap:6px;width:100%;background:#fff0f7;padding:4px;border-radius:999px;border:2px solid #fbcfe8}
+.m-tab{flex:1;padding:7px 4px;border-radius:999px;font-weight:800;font-size:14px;color:#db2777}
+.m-tab.on{background:linear-gradient(180deg,#f9a8d4,#ec4899);color:#fff;box-shadow:0 3px 0 #be185d}
+.m-res{width:100%;text-align:center;padding:12px;border-radius:26px;background:linear-gradient(135deg,#fff0f7,#f0e7ff);border:2px dashed #f9a8d4}
+.m-res small{font-size:12px;font-weight:800;color:#a78bba;text-transform:uppercase;letter-spacing:.08em}
+.m-score{font-size:48px;font-weight:800;line-height:1.1;background:linear-gradient(90deg,#f472b6,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.m-res p{font-size:14px;font-weight:700;color:#6b3fa0;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.chip{background:#fff;border:2px solid #fbcfe8;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;color:#8b5cf6}
+
+/* Compact result card */
+.m-card.compact{gap:8px;padding:16px 20px 18px;overflow:hidden}
+.m-card.compact .m-title{font-size:22px}
+.m-card.compact .m-title span{font-size:32px;padding:0}
+.m-card.compact .m-res{padding:8px}
+.m-card.compact .m-score{font-size:38px}
+.m-card.compact .chips{margin-top:4px;gap:4px}
+.m-card.compact .chip{font-size:12px;padding:1px 8px}
+.m-card.compact .m-input{padding:9px 14px;font-size:15px}
+.m-card.compact .m-mode{padding:6px 4px}
+.m-card.compact .m-mode b{font-size:24px}
+.m-card.compact .m-btn{padding:9px;font-size:15px}
+@media (max-height:620px){.m-mascot{display:none}.m-card{gap:8px;padding:14px 18px}.m-title{font-size:22px}.m-title span{font-size:32px}}
+
+/* Effects */
+.catching-fly{position:absolute;top:0;left:0;pointer-events:none;z-index:200;animation:fly .8s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes fly{0%{transform:translate(var(--sx),var(--sy)) scale(1) rotate(0);opacity:1}100%{transform:translate(40px,40px) scale(.1) rotate(360deg);opacity:0}}
+.confetti-star{position:absolute;pointer-events:none;z-index:201;animation:spop .6s ease-out forwards;font-size:20px}
+@keyframes spop{0%{transform:translate(-50%,-50%) scale(0);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(1.2) rotate(360deg);opacity:0}}
+.shake-active{animation:shk .1s linear infinite}
+@keyframes shk{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,2px)}50%{transform:translate(2px,-2px)}75%{transform:translate(-2px,-2px)}}
+.water-bubble{animation:bub 2s ease-out forwards;pointer-events:none}
+@keyframes bub{0%{transform:translateY(0) scale(.3);opacity:0}20%{opacity:.7}100%{transform:translateY(-130px) scale(1.2);opacity:0}}
+.ambient-bubble{animation:amb 15s linear infinite;opacity:.2}
+@keyframes amb{0%{transform:translate(0,0);opacity:0}10%,90%{opacity:.35}100%{transform:translate(40px,-850px);opacity:0}}
+.cloud{animation:drift 80s linear infinite}
+@keyframes drift{from{transform:translateX(-400px)}to{transform:translateX(2000px)}}
+.ray{animation:rayp 6s ease-in-out infinite alternate}
+@keyframes rayp{from{opacity:.05}to{opacity:.22}}
+.fish-label{pointer-events:none}
+.fish-label.is-target{animation:tp .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes tp{from{transform:scale(1)}to{transform:scale(1.14)}}
+</style>
 </head>
 <body>
-    <div id="root"></div>
+<div id="app"></div>
+<script>
+(function () {
+'use strict';
+const W = 1600, H = 900, OT = 220, HIT = 0.85;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const loadJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const b64 = (s) => 'data:image/svg+xml;base64,' + window.btoa(unescape(encodeURIComponent(s)));
 
-    <script type="text/babel">
-        const { useState, useEffect, useRef, useCallback, useMemo } = React;
+// ================= ĐỒ HỌA SVG =================
+const svg = (vb, defs, body) => b64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"><defs>${defs}</defs>${body}</svg>`);
+const G = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+// vảy cá hai hàng lệch nhau
+const SC = '<pattern id="sc" width="14" height="12" patternUnits="userSpaceOnUse"><path d="M0 12Q7 2 14 12" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="1.2"/><path d="M-7 6Q0 -4 7 6M7 6Q14 -4 21 6" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="1.2"/></pattern>';
+const GLOSS = '<radialGradient id="gl2" cx=".35" cy=".25" r=".65"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
+const WIG = (px, py, a, d) => `<animateTransform attributeName="transform" type="rotate" values="${-a} ${px} ${py};${a} ${px} ${py};${-a} ${px} ${py}" dur="${d}s" repeatCount="indefinite"/>`;
+const EYE = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#2b2140" stroke-width="1.6"/><circle cx="${x + r * .12}" cy="${y + r * .05}" r="${r * .74}" fill="${c || '#5b3a8e'}"/><circle cx="${x + r * .16}" cy="${y + r * .08}" r="${r * .46}" fill="#1b1030"/><circle cx="${x - r * .1}" cy="${y - r * .3}" r="${r * .3}" fill="#fff"/><circle cx="${x + r * .38}" cy="${y + r * .32}" r="${r * .14}" fill="#fff"/>`;
+const BLUSH = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .65}" fill="#ff8fab" opacity=".6"/>`;
+const SPK = (x, y, d) => `<g transform="translate(${x},${y})"><path d="M0 -10L3 -3L10 0L3 3L0 10L-3 3L-10 0L-3 -3Z" fill="#fff"><animate attributeName="opacity" values="1;.1;1" dur="1.3s" begin="${d}s" repeatCount="indefinite"/></path></g>`;
 
-        const SCREEN_WIDTH = 1600; 
-        const SCREEN_HEIGHT = 900;
-        const OCEAN_TOP = 220;
-        const HITBOX_MULTIPLIER = 0.85; 
+function fishArt(o) {
+    const { cx, rx, ry, edge, fin } = o, tx = cx - rx + 6;
+    const st = `stroke="${edge}" stroke-width="2.5" stroke-linejoin="round"`;
+    const tailRays = [-.8, -.4, 0, .4, .8].map((k) => `M ${tx} 0 L ${tx - o.tl * .95} ${o.td * k}`).join(' ');
+    const dx0 = cx - rx * .35, dx1 = cx + rx * .55;
+    const dRays = [.18, .36, .54, .72].map((k) => { const x = dx0 + (dx1 - dx0) * k; return `M ${x} ${-ry + 6} L ${x - 2} ${-ry - o.dh * (1 - Math.abs(k - .45)) * .85}`; }).join(' ');
+    const defs = `<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.c2}"/><stop offset=".55" stop-color="${o.c1}"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>` + SC + GLOSS;
+    return svg(o.vb, defs, `<g transform="translate(${o.ox},${o.oy})">
+<path d="M ${tx} 0 Q ${tx - o.tl * .4} ${-o.td * .35} ${tx - o.tl} ${-o.td} Q ${tx - o.tl * .7} 0 ${tx - o.tl} ${o.td} Q ${tx - o.tl * .4} ${o.td * .35} ${tx} 0Z" fill="${fin}" ${st}>${WIG(tx, 0, 14, .55)}</path>
+<path d="${tailRays}" fill="none" stroke="${edge}" stroke-width="1.4" opacity=".35" stroke-linecap="round">${WIG(tx, 0, 14, .55)}</path>
+<path d="M ${dx0} ${-ry + 4} Q ${cx} ${-ry - o.dh} ${dx1} ${-ry + 8}Z" fill="${fin}" ${st}/>
+<path d="${dRays}" fill="none" stroke="${edge}" stroke-width="1.3" opacity=".4" stroke-linecap="round"/>
+<path d="M ${cx - rx * .3} ${ry - 4} Q ${cx - rx * .45} ${ry + o.dh * .7} ${cx - rx * .65} ${ry - 8}Z" fill="${fin}" ${st}/>
+<ellipse cx="${cx}" rx="${rx}" ry="${ry}" fill="url(#b)" ${st}/>
+<path d="M ${cx - rx * .8} ${ry * .4} Q ${cx} ${ry * 1.2} ${cx + rx * .85} ${ry * .35} Q ${cx} ${ry * .78} ${cx - rx * .8} ${ry * .4}Z" fill="#fff" opacity=".45"/>
+<ellipse cx="${cx}" rx="${rx}" ry="${ry}" fill="url(#sc)"/>
+${o.extra || ''}
+<path d="M ${cx + rx * .3} ${-ry * .05} Q ${cx - rx * .15} ${-ry * .12} ${cx - rx * .72} 0" fill="none" stroke="${edge}" stroke-width="1.6" stroke-dasharray="3 3" opacity=".3" stroke-linecap="round"/>
+<ellipse cx="${cx}" rx="${rx}" ry="${ry}" fill="url(#gl2)"/>
+<path d="M ${cx + rx * .38} ${-ry * .55} Q ${cx + rx * .22} 0 ${cx + rx * .38} ${ry * .55}" fill="none" stroke="${edge}" stroke-width="2" opacity=".45" stroke-linecap="round"/>
+<path d="M ${cx} ${ry * .15} Q ${cx - rx * .35} ${ry * .8} ${cx - rx * .5} ${ry * .25} Q ${cx - rx * .2} 0 ${cx} ${ry * .15}Z" fill="${fin}" ${st}>${WIG(cx, ry * .15, 16, .7)}</path>
+${EYE(cx + rx * .55, -ry * .2, o.er)}${BLUSH(cx + rx * .62, ry * .38, o.er * .5)}
+<path d="M ${cx + rx * .9} ${ry * .1} Q ${cx + rx * .96} ${ry * .28} ${cx + rx * .84} ${ry * .3}" fill="none" stroke="${edge}" stroke-width="2.2" stroke-linecap="round"/>
+<ellipse cx="${cx - rx * .1}" cy="${-ry * .62}" rx="${rx * .42}" ry="${ry * .12}" fill="#fff" opacity=".45"/>
+${o.top || ''}</g>`);
+}
 
-        const svgToB64 = (s) => `data:image/svg+xml;base64,${window.btoa(unescape(encodeURIComponent(s)))}`;
+const ART = {
+    ca_be: () => fishArt({ vb: '0 0 100 80', ox: 50, oy: 40, cx: 10, rx: 38, ry: 28, c1: '#FFF59D', c2: '#FFCA28', edge: '#C98A12', fin: '#FFB300', tl: 26, td: 24, dh: 12, er: 9,
+        extra: '<circle cx="-6" cy="-8" r="3" fill="#F9A825" opacity=".6"/><circle cx="0" cy="9" r="2.5" fill="#F9A825" opacity=".6"/><circle cx="-18" cy="2" r="2" fill="#F9A825" opacity=".6"/>' }),
+    ca_xinh: () => fishArt({ vb: '0 0 120 90', ox: 60, oy: 45, cx: 5, rx: 52, ry: 38, c1: '#FFD1E8', c2: '#F48FB1', edge: '#C2185B', fin: '#F06292', tl: 20, td: 32, dh: 14, er: 10,
+        extra: '<path d="M -14 22V-22M 8 26V-26M 30 22V-22" stroke="#fff" stroke-width="9" opacity=".35" stroke-linecap="round"/>' }),
+    ca_kim: () => fishArt({ vb: '0 0 160 56', ox: 80, oy: 28, cx: 4, rx: 62, ry: 14, c1: '#B9F6FF', c2: '#4DD0E1', edge: '#00838F', fin: '#26C6DA', tl: 22, td: 14, dh: 8, er: 6,
+        extra: '<path d="M -44 1H52" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><path d="M 62 -4 L 78 0 L 62 4Z" fill="#4DD0E1" stroke="#00838F" stroke-width="2.5" stroke-linejoin="round"/>' }),
+    ca_nho: () => fishArt({ vb: '0 0 70 44', ox: 35, oy: 22, cx: 4, rx: 24, ry: 11, c1: '#FFE0B2', c2: '#FF9800', edge: '#E65100', fin: '#FFA726', tl: 14, td: 11, dh: 5, er: 5 }),
+    ca_dep: () => fishArt({ vb: '0 0 90 120', ox: 45, oy: 60, cx: 4, rx: 26, ry: 40, c1: '#E1BEE7', c2: '#AB47BC', edge: '#6A1B9A', fin: '#BA68C8', tl: 16, td: 24, dh: 16, er: 8,
+        extra: '<path d="M -10 36 Q 4 58 20 34Z" fill="#BA68C8" stroke="#6A1B9A" stroke-width="2.5" stroke-linejoin="round"/><path d="M -12 -20V20M 2 -26V26M 16 -22V22" stroke="#fff" stroke-width="6" opacity=".3" stroke-linecap="round"/>' }),
+    boss_van_can: () => fishArt({ vb: '0 0 300 220', ox: 150, oy: 124, cx: 10, rx: 120, ry: 88, c1: '#FFF176', c2: '#FFA000', edge: '#B26A00', fin: '#FF8F00', tl: 44, td: 70, dh: 28, er: 24,
+        extra: SPK(-40, -30, 0) + SPK(20, 30, .5) + SPK(-70, 20, .9),
+        top: '<g transform="translate(60,-70) rotate(14)"><path d="M-24 0L-28 -28L-12 -14L0 -34L12 -14L28 -28L24 0Z" fill="#FFD54F" stroke="#B26A00" stroke-width="3" stroke-linejoin="round"/><path d="M-20 -4L-22 -20L-10 -10Z" fill="#fff" opacity=".4"/><circle cx="0" cy="-34" r="4" fill="#ef4444"/><circle cx="-28" cy="-28" r="3.5" fill="#3b82f6"/><circle cx="28" cy="-28" r="3.5" fill="#10b981"/><rect x="-24" y="-6" width="48" height="6" rx="3" fill="#FFA000" stroke="#B26A00" stroke-width="2"/></g>' }),
+    ca_to: () => svg('0 0 180 120', G('sb', '#90A4AE', '#546E7A') + G('sw', '#fff', '#CFD8DC') + GLOSS, `<g transform="translate(90,60)">
+<path d="M -62 0 L -94 -46 Q -82 -8 -86 0 Q -82 8 -94 46Z" fill="#607D8B" stroke="#37474F" stroke-width="3" stroke-linejoin="round">${WIG(-62, 0, 10, .45)}</path>
+<path d="M -18 -34 Q 8 -84 40 -36Z" fill="#607D8B" stroke="#37474F" stroke-width="3" stroke-linejoin="round"/>
+<path d="M -4 -42 L 8 -70 M 8 -40 L 20 -64" stroke="#37474F" stroke-width="1.5" opacity=".4" stroke-linecap="round"/>
+<path d="M 88 6 Q 72 -46 0 -46 Q -52 -44 -68 0 Q -52 38 0 42 Q 72 44 88 6Z" fill="url(#sb)" stroke="#37474F" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 84 10 Q 50 36 0 38 Q -44 36 -62 6 Q -20 24 30 20 Q 70 16 84 10Z" fill="url(#sw)"/>
+<path d="M 88 6 Q 72 -46 0 -46 Q -52 -44 -68 0 Q -52 38 0 42 Q 72 44 88 6Z" fill="url(#gl2)"/>
+<path d="M 30 -18 Q 24 -2 30 12 M 40 -20 Q 34 -2 40 14 M 50 -20 Q 44 -2 50 14" fill="none" stroke="#37474F" stroke-width="2.2" opacity=".45" stroke-linecap="round"/>
+<path d="M 12 16 Q -12 50 -40 54 Q -26 30 -12 12Z" fill="#78909C" stroke="#37474F" stroke-width="3" stroke-linejoin="round">${WIG(12, 16, 10, .8)}</path>
+<path d="M 84 8 Q 70 20 50 16" fill="none" stroke="#37474F" stroke-width="2.5" stroke-linecap="round"/>
+${EYE(58, -14, 9, '#37474F')}${BLUSH(68, 2, 6)}
+<ellipse cx="6" cy="-36" rx="34" ry="5" fill="#fff" opacity=".35"/></g>`),
+    ca_den: () => svg('0 0 140 120', G('lb', '#546E7A', '#1B262C') + GLOSS + '<radialGradient id="gl"><stop offset="0" stop-color="#E0F7FA"/><stop offset=".4" stop-color="#00E5FF" stop-opacity=".7"/><stop offset="1" stop-color="#00E5FF" stop-opacity="0"/></radialGradient>', `<g transform="translate(70,60)">
+<path d="M -48 0 Q -62 -10 -78 -30 Q -68 0 -78 30 Q -62 10 -48 0Z" fill="#37474F" stroke="#0F1A1F" stroke-width="2.5" stroke-linejoin="round">${WIG(-48, 0, 15, .6)}</path>
+<path d="M 12 -38 Q 40 -56 52 -38" fill="none" stroke="#37474F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="52" cy="-38" r="22" fill="url(#gl)"><animate attributeName="opacity" values=".9;.4;.9" dur="1.2s" repeatCount="indefinite"/></circle>
+<circle cx="52" cy="-38" r="8" fill="#E0F7FA" stroke="#00E5FF" stroke-width="2"/>
+<ellipse rx="55" ry="42" fill="url(#lb)" stroke="#0F1A1F" stroke-width="3"/>
+<ellipse rx="55" ry="42" fill="url(#gl2)" opacity=".5"/>
+<g fill="#00E5FF"><circle cx="-20" cy="-20" r="2.5"/><circle cx="-6" cy="-28" r="2"/><circle cx="-32" cy="-4" r="2"/><circle cx="-14" cy="12" r="2.5"/><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></g>
+<path d="M 50 8 Q 30 28 6 18" fill="none" stroke="#B2EBF2" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M 44 13 l 3 8 l 4 -9 M 32 19 l 3 8 l 4 -9 M 20 20 l 3 7 l 4 -8" fill="#fff" stroke="#0F1A1F" stroke-width="1" stroke-linejoin="round"/>
+${EYE(28, -8, 10, '#00ACC1')}<ellipse cx="-4" cy="-32" rx="24" ry="5" fill="#fff" opacity=".25"/></g>`),
+    squid: () => svg('0 0 100 150', G('sq', '#F8BBD0', '#EC407A') + GLOSS, `<g transform="translate(50,75)">
+<g stroke="#C2185B" stroke-width="7" stroke-linecap="round" fill="none">
+<path d="M -16 22 Q -16 50 -26 68"><animate attributeName="d" values="M -16 22 Q -16 50 -26 68;M -16 22 Q -30 50 -14 68;M -16 22 Q -16 50 -26 68" dur="1.2s" repeatCount="indefinite"/></path>
+<path d="M -6 24 V 72"><animate attributeName="d" values="M -6 24 V 72;M -6 24 Q 6 50 -4 72;M -6 24 V 72" dur="1.5s" repeatCount="indefinite"/></path>
+<path d="M 6 24 V 72"><animate attributeName="d" values="M 6 24 V 72;M 6 24 Q -6 50 4 72;M 6 24 V 72" dur="1.3s" repeatCount="indefinite"/></path>
+<path d="M 16 22 Q 16 50 26 68"><animate attributeName="d" values="M 16 22 Q 16 50 26 68;M 16 22 Q 30 50 14 68;M 16 22 Q 16 50 26 68" dur="1.1s" repeatCount="indefinite"/></path></g>
+<g fill="#fff" opacity=".75"><circle cx="-26" cy="58" r="2.5"/><circle cx="-24" cy="50" r="2.2"/><circle cx="26" cy="58" r="2.5"/><circle cx="24" cy="50" r="2.2"/></g>
+<path d="M -22 -46 Q -52 -50 -42 -20 Q -32 -34 -24 -30Z M 22 -46 Q 52 -50 42 -20 Q 32 -34 24 -30Z" fill="#F06292" stroke="#C2185B" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 0 -68 Q -42 -36 -30 -6 L 30 -6 Q 42 -36 0 -68Z" fill="url(#sq)" stroke="#C2185B" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cy="8" rx="30" ry="22" fill="url(#sq)" stroke="#C2185B" stroke-width="3"/>
+<path d="M 0 -68 Q -42 -36 -30 -6 L 30 -6 Q 42 -36 0 -68Z" fill="url(#gl2)"/>
+<g fill="#C2185B" opacity=".35"><circle cx="-14" cy="-30" r="2.5"/><circle cx="10" cy="-40" r="2"/><circle cx="14" cy="-20" r="2.5"/><circle cx="-4" cy="-48" r="2"/></g>
+<g fill="#fff" opacity=".55"><circle cx="-8" cy="-42" r="4"/><circle cx="8" cy="-28" r="3"/><circle cx="-4" cy="-18" r="2.5"/></g>
+${EYE(-12, 6, 9, '#6A1B9A')}${EYE(12, 6, 9, '#6A1B9A')}${BLUSH(-23, 20, 5)}${BLUSH(23, 20, 5)}
+<path d="M -4 21 Q 0 25 4 21" fill="none" stroke="#C2185B" stroke-width="2" stroke-linecap="round"/></g>`),
+    ca_he: () => fishArt({ vb: '0 0 110 80', ox: 55, oy: 40, cx: 8, rx: 40, ry: 27, c1: '#FFCC80', c2: '#FF6D00', edge: '#BF360C', fin: '#FF8F00', tl: 20, td: 22, dh: 10, er: 8,
+        extra: '<g fill="none" stroke-linecap="round"><path d="M -12 -20 Q -16 0 -12 20 M 14 -22 Q 10 0 14 22 M 36 -15 Q 33 0 36 15" stroke="#263238" stroke-width="12"/><path d="M -12 -20 Q -16 0 -12 20 M 14 -22 Q 10 0 14 22 M 36 -15 Q 33 0 36 15" stroke="#fff" stroke-width="7"/></g>' }),
+    ca_tang: () => fishArt({ vb: '0 0 110 96', ox: 55, oy: 48, cx: 6, rx: 44, ry: 32, c1: '#4FC3F7', c2: '#1565C0', edge: '#0D2A6B', fin: '#FDD835', tl: 22, td: 26, dh: 12, er: 9,
+        extra: '<path d="M -30 -2 Q -4 -26 24 -10 Q 4 8 -30 -2Z" fill="#0D1B4C" opacity=".75"/><path d="M -26 8 Q -2 -2 20 6" fill="none" stroke="#81D4FA" stroke-width="3" opacity=".7" stroke-linecap="round"/>' }),
+    ca_hong: () => fishArt({ vb: '0 0 140 100', ox: 70, oy: 50, cx: 8, rx: 54, ry: 34, c1: '#FFAB91', c2: '#D32F2F', edge: '#7F1D1D', fin: '#EF5350', tl: 24, td: 30, dh: 14, er: 10,
+        extra: '<path d="M -20 -30 Q -30 0 -20 30 M 0 -33 Q -8 0 0 33" fill="none" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>' }),
+    ca_luc: () => fishArt({ vb: '0 0 110 80', ox: 55, oy: 40, cx: 8, rx: 40, ry: 27, c1: '#C5E1A5', c2: '#43A047', edge: '#1B5E20', fin: '#26A69A', tl: 20, td: 22, dh: 10, er: 8,
+        extra: '<g fill="#fff" opacity=".55"><circle cx="-16" cy="-8" r="3"/><circle cx="-4" cy="-14" r="2.5"/><circle cx="8" cy="-6" r="3"/><circle cx="-10" cy="6" r="2.5"/><circle cx="4" cy="8" r="3"/><circle cx="20" cy="2" r="2.5"/></g>' }),
+    tom: () => svg('0 0 120 80', G('sh', '#FFAB91', '#FF5722') + GLOSS, `
+<path d="M 24 46 L 8 40 Q 12 52 6 62 Q 18 58 24 56Z" fill="#FF7043" stroke="#BF360C" stroke-width="2.5" stroke-linejoin="round">${WIG(24, 50, 10, .5)}</path>
+<path d="M 100 30 Q 114 6 118 12" fill="none" stroke="#BF360C" stroke-width="2.5" stroke-linecap="round">${WIG(96, 28, 8, .9)}</path>
+<path d="M 40 36 l -4 12 M 54 34 l -2 14 M 68 36 l 0 12" stroke="#BF360C" stroke-width="3" stroke-linecap="round"/>
+<path d="M 26 54 Q 10 28 40 22 Q 66 16 84 30" fill="none" stroke="#BF360C" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 26 54 Q 10 28 40 22 Q 66 16 84 30" fill="none" stroke="url(#sh)" stroke-width="22" stroke-linecap="round"/>
+<path d="M 12 36 L 26 42 M 22 22 L 34 32 M 40 10 L 46 32 M 58 8 L 60 30 M 74 14 L 72 34" stroke="#BF360C" stroke-width="2.5" opacity=".35" stroke-linecap="round"/>
+<path d="M 26 40 Q 40 28 70 28" fill="none" stroke="#fff" stroke-width="4" opacity=".45" stroke-linecap="round"/>
+<path d="M 98 28 L 117 21 L 102 38Z" fill="#FF7043" stroke="#BF360C" stroke-width="2.5" stroke-linejoin="round"/>
+<ellipse cx="88" cy="36" rx="15" ry="13" fill="url(#sh)" stroke="#BF360C" stroke-width="2.5"/>
+${EYE(92, 33, 6)}${BLUSH(96, 42, 3.5)}`),
+    cua: () => {
+        const leg = (x1, y1, x2, y2, x3, y3) => { const d = (mx) => `M ${mx(x1)} ${y1} L ${mx(x2)} ${y2} L ${mx(x3)} ${y3}`; return [(x) => x, (x) => 120 - x].map((m) => `<path d="${d(m)}" fill="none" stroke="#B71C1C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d(m)}" fill="none" stroke="#EF5350" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`).join(''); };
+        const claw = (m, sgn) => `<g>${WIG(m(34), 44, 8, .9)}<path d="M ${m(34)} 46 Q ${m(20)} 40 ${m(18)} 28" fill="none" stroke="#B71C1C" stroke-width="9" stroke-linecap="round"/><path d="M ${m(34)} 46 Q ${m(20)} 40 ${m(18)} 28" fill="none" stroke="#EF5350" stroke-width="5" stroke-linecap="round"/><ellipse cx="${m(18)}" cy="20" rx="15" ry="13" fill="url(#cb)" stroke="#7F1D1D" stroke-width="2.5"/><path d="M ${m(18)} 8 L ${m(18)} 22 L ${m(18 - 10 * sgn)} 12Z" fill="#7F1D1D"/></g>`;
+        return svg('0 0 120 90', G('cb', '#FF8A80', '#D32F2F') + GLOSS, `${leg(36, 54, 16, 60, 8, 78)}${leg(40, 62, 22, 72, 18, 86)}${leg(48, 66, 36, 78, 34, 88)}${claw((x) => x, 1)}${claw((x) => 120 - x, -1)}
+<path d="M 50 36 V 26 M 70 36 V 26" stroke="#B71C1C" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="60" cy="56" rx="38" ry="26" fill="url(#cb)" stroke="#7F1D1D" stroke-width="3"/>
+<ellipse cx="60" cy="56" rx="38" ry="26" fill="url(#gl2)"/>
+<g fill="#fff" opacity=".4"><circle cx="40" cy="50" r="3"/><circle cx="80" cy="50" r="3"/><circle cx="60" cy="46" r="2.5"/></g>
+${EYE(50, 22, 7)}${EYE(70, 22, 7)}${BLUSH(40, 62, 5)}${BLUSH(80, 62, 5)}
+<path d="M 52 62 Q 60 70 68 62" fill="none" stroke="#7F1D1D" stroke-width="2.5" stroke-linecap="round"/>`);
+    },
+    sua: () => {
+        const tent = (x, len, col, w, dur) => `<path d="M ${x} 58 Q ${x + 12} ${58 + len * .5} ${x} ${58 + len}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity=".85"><animate attributeName="d" values="M ${x} 58 Q ${x + 12} ${58 + len * .5} ${x} ${58 + len};M ${x} 58 Q ${x - 12} ${58 + len * .5} ${x} ${58 + len};M ${x} 58 Q ${x + 12} ${58 + len * .5} ${x} ${58 + len}" dur="${dur}s" repeatCount="indefinite"/></path>`;
+        return svg('0 0 100 140', G('jg', '#F8BBD0', '#BA68C8') + GLOSS, `${tent(26, 70, '#F48FB1', 4, 1.6)}${tent(40, 60, '#CE93D8', 4, 1.3)}${tent(60, 62, '#CE93D8', 4, 1.5)}${tent(74, 70, '#F48FB1', 4, 1.8)}${tent(50, 76, '#F06292', 8, 1.4)}
+<path d="M 10 58 Q 8 4 50 4 Q 92 4 90 58 Q 80 66 70 58 Q 60 68 50 58 Q 40 68 30 58 Q 20 66 10 58Z" fill="url(#jg)" fill-opacity=".92" stroke="#8E24AA" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 10 58 Q 8 4 50 4 Q 92 4 90 58 Q 80 66 70 58 Q 60 68 50 58 Q 40 68 30 58 Q 20 66 10 58Z" fill="url(#gl2)"/>
+<g fill="#fff" opacity=".6"><circle cx="30" cy="20" r="3.5"/><circle cx="68" cy="16" r="3"/><circle cx="76" cy="30" r="2.5"/></g>
+${EYE(37, 36, 8, '#6A1B9A')}${EYE(63, 36, 8, '#6A1B9A')}${BLUSH(27, 48, 5)}${BLUSH(73, 48, 5)}
+<path d="M 45 46 Q 50 51 55 46" fill="none" stroke="#8E24AA" stroke-width="2.2" stroke-linecap="round"/>`);
+    },
+    rua: () => svg('0 0 140 100', G('tg', '#A5D6A7', '#2E7D32') + G('tb', '#FFF3C4', '#FFD54F') + GLOSS, `
+<path d="M 38 66 Q 20 76 26 88 Q 42 86 52 70Z" fill="#66BB6A" stroke="#1B5E20" stroke-width="2.5" stroke-linejoin="round">${WIG(44, 66, 10, .9)}</path>
+<path d="M 24 54 L 6 60 L 24 64Z" fill="#66BB6A" stroke="#1B5E20" stroke-width="2.5" stroke-linejoin="round"/>
+<ellipse cx="64" cy="64" rx="42" ry="14" fill="url(#tb)" stroke="#B8860B" stroke-width="2.5"/>
+<ellipse cx="108" cy="58" rx="9" ry="9" fill="#81C784" stroke="#1B5E20" stroke-width="2.5"/>
+<path d="M 22 64 Q 22 22 64 20 Q 106 22 106 64Z" fill="url(#tg)" stroke="#1B5E20" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 50 38 L 64 30 L 78 38 L 78 54 L 64 62 L 50 54Z" fill="#81C784" fill-opacity=".7" stroke="#1B5E20" stroke-width="2" stroke-opacity=".55"/>
+<path d="M 50 38 L 36 34 M 78 38 L 92 34 M 50 54 L 34 58 M 78 54 L 94 58 M 64 30 L 64 22" stroke="#1B5E20" stroke-width="2" opacity=".5" stroke-linecap="round"/>
+<path d="M 20 62 Q 64 72 108 62" fill="none" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="50" cy="33" rx="22" ry="6" fill="#fff" opacity=".4"/>
+<path d="M 82 66 Q 100 80 90 92 Q 74 86 70 70Z" fill="#66BB6A" stroke="#1B5E20" stroke-width="2.5" stroke-linejoin="round">${WIG(76, 66, 10, .7)}</path>
+<ellipse cx="116" cy="50" rx="15" ry="13" fill="#81C784" stroke="#1B5E20" stroke-width="2.5"/>
+${EYE(120, 46, 6)}${BLUSH(124, 56, 3.5)}
+<path d="M 118 57 Q 124 61 129 56" fill="none" stroke="#1B5E20" stroke-width="2" stroke-linecap="round"/>`),
+    ca_ngua: () => svg('0 0 70 130', G('hg', '#FFE082', '#FFA000') + GLOSS, `
+<path d="M 26 48 Q 6 56 12 76 Q 18 64 28 62Z" fill="#FFCA28" stroke="#E65100" stroke-width="2.5" stroke-linejoin="round">${WIG(26, 56, 12, .6)}</path>
+<path d="M 38 34 Q 22 54 36 76 Q 48 94 34 108 Q 22 120 32 124 Q 46 124 46 112" fill="none" stroke="#E65100" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 38 34 Q 22 54 36 76 Q 48 94 34 108 Q 22 120 32 124 Q 46 124 46 112" fill="none" stroke="url(#hg)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 30 52 L 46 56 M 28 64 L 44 70 M 36 80 L 50 86 M 36 94 L 48 98" stroke="#E65100" stroke-width="2.5" opacity=".4" stroke-linecap="round"/>
+<path d="M 28 40 Q 24 56 32 72" fill="none" stroke="#fff" stroke-width="4" opacity=".5" stroke-linecap="round"/>
+<path d="M 30 14 L 27 3 M 38 11 L 38 0 M 46 14 L 51 4" stroke="#E65100" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="3" r="2.5" fill="#F06292"/><circle cx="38" cy="0" r="2.5" fill="#F06292"/><circle cx="51" cy="4" r="2.5" fill="#F06292"/>
+<path d="M 50 24 Q 66 24 66 32 Q 66 39 52 37Z" fill="url(#hg)" stroke="#E65100" stroke-width="2.5" stroke-linejoin="round"/>
+<ellipse cx="40" cy="26" rx="15" ry="14" fill="url(#hg)" stroke="#E65100" stroke-width="2.5"/>
+${EYE(42, 24, 6)}${BLUSH(47, 34, 3.5)}`),
+    bach_tuoc: () => {
+        const tent = (x, i) => { const dx = (i % 2 ? 1 : -1) * 14, a = `M ${x} 64 Q ${x + dx} 88 ${x - dx * .3} 108`, b = `M ${x} 64 Q ${x - dx} 88 ${x + dx * .3} 108`, v = `${a};${b};${a}`, dur = 1.2 + i * .15;
+            return `<path d="${a}" fill="none" stroke="#6A1B9A" stroke-width="14" stroke-linecap="round"><animate attributeName="d" values="${v}" dur="${dur}s" repeatCount="indefinite"/></path><path d="${a}" fill="none" stroke="#BA68C8" stroke-width="9" stroke-linecap="round"><animate attributeName="d" values="${v}" dur="${dur}s" repeatCount="indefinite"/></path>`; };
+        return svg('0 0 120 120', G('oc', '#CE93D8', '#8E24AA') + GLOSS, `${[28, 40, 52, 68, 80, 92].map(tent).join('')}
+<ellipse cx="60" cy="44" rx="36" ry="34" fill="url(#oc)" stroke="#6A1B9A" stroke-width="3"/>
+<ellipse cx="60" cy="44" rx="36" ry="34" fill="url(#gl2)"/>
+<g fill="#E1BEE7" opacity=".7"><circle cx="40" cy="22" r="3.5"/><circle cx="62" cy="14" r="3"/><circle cx="82" cy="24" r="3.5"/><circle cx="70" cy="28" r="2.2"/></g>
+${EYE(46, 46, 10, '#6A1B9A')}${EYE(74, 46, 10, '#6A1B9A')}${BLUSH(33, 58, 6)}${BLUSH(87, 58, 6)}
+<path d="M 54 60 Q 60 66 66 60" fill="none" stroke="#4A148C" stroke-width="2.4" stroke-linecap="round"/>`);
+    },
+    ca_noc: () => {
+        let sp = '';
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), px = -s * 4.5, py = c * 4.5;
+            sp += `<path d="M ${55 + c * 30 + px} ${50 + s * 30 + py} L ${55 + c * 43} ${50 + s * 43} L ${55 + c * 30 - px} ${50 + s * 30 - py}Z" fill="#FFB300" stroke="#E65100" stroke-width="1.5" stroke-linejoin="round"/>`; }
+        return svg('0 0 110 100', G('pf', '#FFE082', '#FFB300') + GLOSS, `${sp}
+<path d="M 24 50 L 6 38 Q 12 50 6 62Z" fill="#FFA000" stroke="#E65100" stroke-width="2.5" stroke-linejoin="round">${WIG(24, 50, 12, .5)}</path>
+<circle cx="55" cy="50" r="33" fill="url(#pf)" stroke="#E65100" stroke-width="3"/>
+<ellipse cx="55" cy="68" rx="24" ry="13" fill="#FFF8E1" opacity=".85"/>
+<g fill="#E65100" opacity=".4"><circle cx="38" cy="36" r="2.5"/><circle cx="50" cy="28" r="2.5"/><circle cx="62" cy="30" r="2"/><circle cx="42" cy="48" r="2"/></g>
+<circle cx="55" cy="50" r="33" fill="url(#gl2)"/>
+<path d="M 52 56 Q 40 68 34 56 Q 44 50 52 56Z" fill="#FFA000" stroke="#E65100" stroke-width="2.2" stroke-linejoin="round">${WIG(52, 56, 14, .6)}</path>
+${EYE(72, 42, 9)}${BLUSH(80, 56, 5)}
+<ellipse cx="87" cy="52" rx="3.5" ry="3" fill="#E65100"/>`);
+    },
+    trash_bottle: () => svg('0 0 60 120', G('bt', '#E1F5FE', '#81D4FA'), `<rect x="18" y="4" width="24" height="16" rx="4" fill="#546E7A" stroke="#263238" stroke-width="3"/>
+<path d="M 20 20 H 40 V 30 Q 52 38 52 54 V 104 Q 52 114 42 114 H 18 Q 8 114 8 104 V 54 Q 8 38 20 30Z" fill="url(#bt)" fill-opacity=".85" stroke="#263238" stroke-width="3" stroke-linejoin="round"/>
+<rect x="9" y="62" width="42" height="24" fill="#EF5350" opacity=".85"/><path d="M 16 44 V 100" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<path d="M 20 24H40M 20 28H40" stroke="#263238" stroke-width="1.5" opacity=".4"/>`),
+    trash_boot: () => svg('0 0 100 100', G('br', '#8D6E63', '#4E342E'), `<path d="M 28 12 H 54 L 56 58 Q 58 64 70 66 Q 90 70 90 84 V 90 H 24Z" fill="url(#br)" stroke="#3E2723" stroke-width="3" stroke-linejoin="round"/>
+<rect x="26" y="8" width="30" height="10" rx="3" fill="#A1887F" stroke="#3E2723" stroke-width="3"/>
+<path d="M 22 86 H 92 V 94 Q 92 98 86 98 H 28 Q 22 98 22 92Z" fill="#212121"/>
+<path d="M 32 28 H 52 M 32 38 H 53 M 33 48 H 54" stroke="#FFE0B2" stroke-width="3" stroke-linecap="round"/>
+<path d="M 40 60 Q 34 70 44 78 Q 38 84 46 88" fill="none" stroke="#66BB6A" stroke-width="4" stroke-linecap="round"/>`)
+};
+const FISH_DATA = {
+    ca_be:        { width: 100, height: 80,  rx: 45,  ry: 30,  val: 2 },
+    ca_xinh:      { width: 120, height: 90,  rx: 60,  ry: 45,  val: 5 },
+    ca_kim:       { width: 160, height: 56,  rx: 70,  ry: 24,  val: 8 },
+    ca_nho:       { width: 70,  height: 44,  rx: 32,  ry: 18,  val: 3 },
+    ca_dep:       { width: 90,  height: 120, rx: 36,  ry: 52,  val: 10 },
+    ca_to:        { width: 170, height: 110, rx: 80,  ry: 50,  val: 20 },
+    ca_den:       { width: 120, height: 120, rx: 60,  ry: 55,  val: 30, color: '#00E5FF' },
+    squid:        { width: 90,  height: 140, rx: 45,  ry: 65,  val: 12 },
+    boss_van_can: { width: 250, height: 183, rx: 125, ry: 100, val: 100 },
+    ca_he:        { width: 100, height: 73,  rx: 42,  ry: 28,  val: 6 },
+    ca_tang:      { width: 104, height: 91,  rx: 46,  ry: 34,  val: 7 },
+    ca_hong:      { width: 130, height: 93,  rx: 54,  ry: 38,  val: 9 },
+    ca_luc:       { width: 100, height: 73,  rx: 42,  ry: 28,  val: 4 },
+    tom:          { width: 110, height: 73,  rx: 46,  ry: 28,  val: 6 },
+    cua:          { width: 110, height: 82,  rx: 48,  ry: 32,  val: 14 },
+    sua:          { width: 80,  height: 112, rx: 34,  ry: 50,  val: 15 },
+    rua:          { width: 130, height: 93,  rx: 56,  ry: 36,  val: 25 },
+    ca_ngua:      { width: 56,  height: 104, rx: 22,  ry: 46,  val: 18 },
+    bach_tuoc:    { width: 110, height: 110, rx: 44,  ry: 48,  val: 22 },
+    ca_noc:       { width: 100, height: 91,  rx: 42,  ry: 38,  val: 16 },
+    trash_bottle: { width: 60,  height: 110, rx: 30,  ry: 55,  val: -5 },
+    trash_boot:   { width: 80,  height: 80,  rx: 40,  ry: 40,  val: -10 }
+};
+const imgCache = {};
+const fishSrc = (t) => imgCache[t] || (imgCache[t] = ART[t]());
 
-        // --- ĐỊNH NGHĨA SINH VẬT BIỂN ---
-        const FISH_DATA = {
-            ca_be: { // 🐟 Cá Bé: Vàng nhạt + Chấm bi + Mang
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80">
-                    <g transform="translate(50,40)">
-                        <path d="M -25 0 L -48 -25 L -48 25 Z" fill="#FFF9C4" stroke="#000" stroke-width="3">
-                            <animateTransform attributeName="transform" type="rotate" values="-15 -25 0; 15 -25 0; -15 -25 0" dur="0.5s" repeatCount="indefinite" />
-                        </path>
-                        <ellipse cx="10" cy="0" rx="38" ry="28" fill="#FFF9C4" stroke="#000" stroke-width="3"/>
-                        <path d="M 15 -15 Q 10 0 15 15" fill="none" stroke="#000" stroke-width="1.5" opacity="0.4"/>
-                        <circle cx="5" cy="-8" r="3" fill="#FBC02D" opacity="0.6"/>
-                        <circle cx="-5" cy="5" r="2.5" fill="#FBC02D" opacity="0.6"/>
-                        <circle cx="30" cy="-6" r="10" fill="white" stroke="#000" stroke-width="2"/>
-                        <circle cx="30" cy="-6" r="5" fill="black"><animate attributeName="ry" values="5;0.5;5" dur="3s" repeatCount="indefinite" /></circle>
-                        <text x="35" y="-18" font-size="20">❤️<animate attributeName="y" values="-18;-55" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="2s" repeatCount="indefinite"/></text>
-                    </g>
-                </svg>`),
-                width: 100, height: 80, rx: 45, ry: 30, val: 2, color: "#FFF9C4"
-            },
-            ca_xinh: { // 🐠 Cá Xinh: Hồng + Sọc kẻ + Mang
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90">
-                    <g transform="translate(60,45)">
-                        <path d="M -35 0 C -60 -35 -95 -15 -35 12 C -95 35 -60 55 -35 0" fill="#F8BBD9" stroke="#000" stroke-width="3">
-                            <animateTransform attributeName="transform" type="rotate" values="-12 -35 0; 12 -35 0; -12 -35 0" dur="0.6s" repeatCount="indefinite" />
-                        </path>
-                        <ellipse cx="5" cy="0" rx="52" ry="38" fill="#F8BBD9" stroke="#000" stroke-width="3"/>
-                        <path d="M -10 18 V -18 M 10 20 V -20 M 30 18 V -18" stroke="white" stroke-width="12" opacity="0.3" stroke-linecap="round"/>
-                        <path d="M 22 -18 Q 15 0 22 18" fill="none" stroke="#D81B60" stroke-width="2" opacity="0.5"/>
-                        <circle cx="28" cy="-10" r="7" fill="black"><animate attributeName="ry" values="7;0.5;7" dur="4s" repeatCount="indefinite"/></circle>
-                        <text x="15" y="-30" font-size="22">💕</text>
-                    </g>
-                </svg>`),
-                width: 120, height: 90, rx: 60, ry: 45, val: 5, color: "#F8BBD9"
-            },
-            ca_to: { // 🦈 Cá Mập
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120">
-                    <g transform="translate(90,60)">
-                        <path d="M -60 0 L -95 -45 L -85 0 L -95 45 Z" fill="#546E7A" stroke="#000" stroke-width="3">
-                            <animateTransform attributeName="transform" type="rotate" values="-10 -60 0; 10 -60 0; -10 -60 0" dur="0.4s" repeatCount="indefinite" />
-                        </path>
-                        <path d="M -20 -35 L 10 -75 L 35 -35 Z" fill="#546E7A" stroke="#000" stroke-width="3"/>
-                        <path d="M 85 0 C 85 -55 -75 -55 -85 0 C -75 55 85 55 85 0 Z" fill="#78909C" stroke="#000" stroke-width="3" />
-                        <path d="M 35 -15 V 15 M 45 -12 V 12 M 55 -10 V 10" stroke="#000" stroke-width="2" opacity="0.3" stroke-linecap="round"/>
-                        <circle cx="55" cy="-15" r="5" fill="black"/>
-                        <text x="0" y="-55" font-size="35">👑</text>
-                    </g>
-                </svg>`),
-                width: 170, height: 110, rx: 80, ry: 50, val: 20, color: "#78909C"
-            },
-            ca_den: { // 💡 Cá Lồng Đèn
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120">
-                    <defs><radialGradient id="gl_legend" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#00E5FF"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
-                    <g transform="translate(70,60)">
-                        <path d="M -50 0 L -78 -28 L -78 28 Z" fill="#37474F" stroke="#000" stroke-width="2.5">
-                            <animateTransform attributeName="transform" type="rotate" values="-15 -50 0; 15 -50 0; -15 -50 0" dur="0.6s" repeatCount="indefinite" />
-                        </path>
-                        <circle cx="55" cy="-45" r="30" fill="url(#gl_legend)" opacity="0.8"><animate attributeName="opacity" values="0.8;0.3;0.8" dur="1s" repeatCount="indefinite"/></circle>
-                        <circle cx="55" cy="-45" r="10" fill="#00E5FF" stroke="#fff" stroke-width="2"/>
-                        <path d="M 10 -30 Q 45 -40 55 -45" fill="none" stroke="#37474F" stroke-width="4" stroke-linecap="round"/>
-                        <ellipse cx="0" cy="0" rx="55" ry="42" fill="#263238" stroke="#000" stroke-width="3"/>
-                        <circle cx="30" cy="-10" r="7" fill="#00E5FF"/>
-                    </g>
-                </svg>`),
-                width: 120, height: 120, rx: 60, ry: 55, val: 30, color: "#00E5FF"
-            },
-            squid: { // 🦑 Mực Neon
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150">
-                    <g transform="translate(50,75)">
-                        <path d="M 0 -65 L -35 -10 Q 0 0 35 -10 Z" fill="#F48FB1" stroke="#000" stroke-width="3"/>
-                        <rect x="-25" y="-15" width="50" height="45" rx="18" fill="#F48FB1" stroke="#000" stroke-width="3"/>
-                        <g stroke="#AD1457" stroke-width="8" stroke-linecap="round" fill="none">
-                            <path d="M -15 25 Q -15 55 -25 70"><animate attributeName="d" values="M -15 25 Q -15 55 -25 70; M -15 25 Q -30 55 -15 70; M -15 25 Q -15 55 -25 70" dur="1.2s" repeatCount="indefinite"/></path>
-                            <path d="M 0 30 V 75"><animate attributeName="d" values="M 0 30 V 75; M 0 30 Q 10 60 0 75; M 0 30 V 75" dur="1.5s" repeatCount="indefinite"/></path>
-                            <path d="M 15 25 Q 15 55 25 70"><animate attributeName="d" values="M 15 25 Q 15 55 25 70; M 15 25 Q 30 55 15 70; M 15 25 Q 15 55 25 70" dur="1.1s" repeatCount="indefinite"/></path>
-                        </g>
-                        <circle cx="-10" cy="3" r="7" fill="white" stroke="#000"/><circle cx="10" cy="3" r="7" fill="white" stroke="#000"/>
-                    </g>
-                </svg>`),
-                width: 90, height: 140, rx: 45, ry: 65, val: 12, color: "#F48FB1"
-            },
-            boss_van_can: { // 🏆 BOSS VẠN CÂN
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">
-                    <g transform="translate(150,100)">
-                        <path d="M -85 0 Q -155 -80 -145 0 Q -155 80 -85 0" fill="#FF8F00" stroke="#000" stroke-width="4">
-                            <animateTransform attributeName="transform" type="rotate" values="-15 -85 0; 15 -85 0; -15 -85 0" dur="0.3s" repeatCount="indefinite" />
-                        </path>
-                        <ellipse cx="10" cy="0" rx="120" ry="95" fill="#FFD600" stroke="#000" stroke-width="6"/>
-                        <path d="M -20 -30 Q -10 -20 0 -30 M 10 -10 Q 20 0 30 -10" fill="none" stroke="#FF6F00" stroke-width="3" opacity="0.5"/>
-                        <circle cx="70" cy="-35" r="25" fill="white" stroke="#000" stroke-width="4"/><circle cx="75" cy="-35" r="12" fill="black"/>
-                        <text x="-30" y="-125" font-size="60">🏆</text>
-                    </g>
-                </svg>`),
-                width: 250, height: 200, rx: 125, ry: 100, val: 100, color: "#FFD600"
-            },
-            trash_bottle: {
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 120"><rect x="15" y="5" width="30" height="25" rx="5" fill="#90A4AE" stroke="#000" stroke-width="3"/><rect x="10" y="30" width="40" height="80" rx="10" fill="#ECEFF1" stroke="#000" stroke-width="3" opacity="0.8"/></svg>`),
-                width: 60, height: 110, rx: 30, ry: 55, val: -5, color: "#B0BEC5"
-            },
-            trash_boot: {
-                src: () => svgToB64(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M 25 20 V 70 Q 25 90 55 90 H 85 V 70 H 55 V 20 Z" fill="#5D4037" stroke="#000" stroke-width="4"/></svg>`),
-                width: 80, height: 80, rx: 40, ry: 40, val: -10, color: "#5D4037"
-            }
-        };
+// ================= TỪ VỰNG =================
+const WORDS = {};
+[['banana','Banana','🍌','quả chuối'],['apple','Apple','🍎','quả táo'],['orange','Orange','🍊','quả cam'],['grape','Grape','🍇','quả nho'],
+ ['strawberry','Strawberry','🍓','dâu tây'],['watermelon','Watermelon','🍉','dưa hấu'],['cat','Cat','🐱','con mèo'],['dog','Dog','🐶','con chó'],
+ ['bird','Bird','🐦','con chim'],['duck','Duck','🦆','con vịt'],['milk','Milk','🥛','sữa'],['bread','Bread','🍞','bánh mì'],['egg','Egg','🥚','quả trứng'],
+ ['cake','Cake','🎂','bánh kem'],['red','Red','🔴','màu đỏ'],['blue','Blue','🔵','màu xanh dương'],['green','Green','🟢','màu xanh lá'],
+ ['yellow','Yellow','🟡','màu vàng'],['sun','Sun','☀️','mặt trời'],['moon','Moon','🌙','mặt trăng'],['star','Star','⭐','ngôi sao'],
+ ['tree','Tree','🌳','cái cây'],['flower','Flower','🌸','bông hoa'],['book','Book','📖','quyển sách']
+].forEach(([k, en, emoji, vi]) => { WORDS[k] = { en, emoji, vi }; });
+WORDS.plastic_bottle = { en: 'Plastic bottle', emoji: '🧴', vi: 'chai nhựa', trash: true };
+WORDS.old_boot = { en: 'Old boot', emoji: '🥾', vi: 'chiếc ủng cũ', trash: true };
+const VOCAB_KEYS = Object.keys(WORDS).filter((k) => !WORDS[k].trash);
+const TARGET_BONUS = 30;
 
-        // --- COMPONENTS ---
-        const WaterBubble = ({ x, y, color }) => (
-            <g transform={`translate(${x}, ${y})`} className="water-bubble">
-                <circle r="7" fill="none" stroke={color || "white"} strokeWidth="1.2" opacity="0.6" />
-                <circle cx="-2.5" cy="-2.5" r="2" fill="white" opacity="0.8" />
-            </g>
-        );
+// ================= TRẠNG THÁI =================
+const S = {
+    state: 'idle', name: '', tempName: '', money: 0, timeLeft: 30, combo: 0,
+    leaderboard: loadJson('fish_legend_v2', []), learned: loadJson('fish_words_v2', []),
+    roundWords: [], target: null, targetHits: 0, activeWord: null,
+    hookY: OT - 20, hookStatus: 'idle', fish: [], activeCatch: null, shaking: false, bossSpawned: false,
+    view: 'home', boardTab: '30', mode: '30', sound: true, timer: null, toastTimer: null, wordTimer: null
+};
 
-        function App() {
-            const [gameState, setGameState] = useState('idle'); 
-            const [studentName, setStudentName] = useState("");
-            const [tempName, setTempName] = useState("");
-            const [money, setMoney] = useState(0);
-            const [timeLeft, setTimeLeft] = useState(30);
-            const [comboCount, setComboCount] = useState(0);
-            const [leaderboard, setLeaderboard] = useState(() => JSON.parse(localStorage.getItem('fish_legend_v2')) || []);
-            const [hookPos, setHookPos] = useState({ x: SCREEN_WIDTH / 2, y: OCEAN_TOP - 20 });
-            const [hookStatus, setHookStatus] = useState('idle');
-            const [activeFish, setActiveFish] = useState([]);
-            const [activeCatch, setActiveCatch] = useState(null);
-            const [toast, setToast] = useState(null);
-            const [flyFish, setFlyFish] = useState(null);
-            const [confetti, setConfetti] = useState([]);
-            const [isShaking, setIsShaking] = useState(false);
-            const [bubbles, setBubbles] = useState([]);
+// ================= KHUNG GIAO DIỆN + CẢNH BIỂN =================
+const app = $('app');
+const waveD = (dy) => { let d = `M -1200 ${OT} Q -1000 ${OT + dy} -800 ${OT}`; for (let x = -400; x <= 2800; x += 400) d += ` T ${x} ${OT}`; return d + ` V ${OT + 24} H -1200 Z`; };
+const cloud = (y, dur, delay, s) => `<g class="cloud" style="animation-duration:${dur}s;animation-delay:${delay}s"><g transform="translate(0,${y}) scale(${s})"><g fill="#cfe4ff" opacity=".7" transform="translate(4,8)"><ellipse cx="0" cy="0" rx="70" ry="26"/><ellipse cx="22" cy="-24" rx="46" ry="30"/></g><g fill="#fff"><ellipse cx="0" cy="0" rx="70" ry="26"/><ellipse cx="-40" cy="-14" rx="40" ry="26"/><ellipse cx="22" cy="-24" rx="46" ry="30"/><ellipse cx="60" cy="-6" rx="34" ry="20"/></g><circle cx="-10" cy="-2" r="3.4" fill="#6b3fa0"/><circle cx="14" cy="-2" r="3.4" fill="#6b3fa0"/><ellipse cx="-22" cy="6" rx="6" ry="3.5" fill="#ffb3c7"/><ellipse cx="26" cy="6" rx="6" ry="3.5" fill="#ffb3c7"/><path d="M -2 4 Q 2 10 6 4" fill="none" stroke="#6b3fa0" stroke-width="2.4" stroke-linecap="round"/></g></g>`;
+const sunRays = Array.from({ length: 12 }, (_, i) => `<rect x="-6" y="-88" width="12" height="26" rx="6" fill="#ffd54f" transform="rotate(${i * 30})"/>`).join('');
 
-            const bossSpawnedRef = useRef(false);
-            const currentHookY = useRef(OCEAN_TOP - 20);
-            const requestRef = useRef();
+app.innerHTML = `
+<svg id="stage" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ecbff"/><stop offset=".65" stop-color="#cfeaff"/><stop offset="1" stop-color="#ffe9f3"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe0f0"/><stop offset=".4" stop-color="#2a9be6"/><stop offset=".8" stop-color="#2a56b8"/><stop offset="1" stop-color="#1c2f78"/></linearGradient>
+<linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#fffbd0"/><stop offset=".35" stop-color="#ffe066" stop-opacity=".85"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient>
+<radialGradient id="sunb" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff9b0"/><stop offset="1" stop-color="#ffc83d"/></radialGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeac8"/><stop offset="1" stop-color="#e8b886"/></linearGradient>
+<linearGradient id="hk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1e0"/><stop offset=".5" stop-color="#ffd2b0"/><stop offset="1" stop-color="#f4a77a"/></linearGradient>
+<linearGradient id="cr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc2d9"/><stop offset="1" stop-color="#f06292"/></linearGradient>
+<linearGradient id="rk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb1e0"/><stop offset="1" stop-color="#5c6fae"/></linearGradient>
+</defs>
+<rect x="-1500" width="${W + 3000}" height="${OT}" fill="url(#sky)"/>
+<circle cx="1340" cy="100" r="190" fill="url(#sun)"/>
+<g transform="translate(1340,100)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="60s" repeatCount="indefinite"/>${sunRays}</g>
+<circle r="56" fill="url(#sunb)" stroke="#ffb300" stroke-width="3"/><circle cx="-18" cy="-4" r="5" fill="#6b3fa0"/><circle cx="18" cy="-4" r="5" fill="#6b3fa0"/><circle cx="-18" cy="-6" r="1.8" fill="#fff"/><circle cx="18" cy="-6" r="1.8" fill="#fff"/><ellipse cx="-32" cy="10" rx="9" ry="5" fill="#ff9aa8" opacity=".8"/><ellipse cx="32" cy="10" rx="9" ry="5" fill="#ff9aa8" opacity=".8"/><path d="M -9 8 Q 0 20 9 8" fill="none" stroke="#6b3fa0" stroke-width="3.2" stroke-linecap="round"/></g>
+${cloud(70, 90, -20, 1)}${cloud(140, 120, -70, .7)}${cloud(40, 100, -50, .55)}
+<path d="M 0 ${OT} L 0 ${OT - 40} Q 150 ${OT - 90} 300 ${OT - 30} Q 380 ${OT - 10} 420 ${OT}Z" fill="#a8e0d0" opacity=".8"/>
+<path d="M 1100 ${OT} Q 1250 ${OT - 70} 1400 ${OT - 20} Q 1500 ${OT - 50} 1600 ${OT}Z" fill="#c4b5fd" opacity=".55"/>
+<rect x="-1500" y="${OT}" width="${W + 3000}" height="${H - OT}" fill="url(#sea)"/>
+<g fill="url(#ray)"><path class="ray" d="M 150 ${OT} L 300 ${OT} L 120 ${H} L -60 ${H}Z"/><path class="ray" style="animation-delay:-2s" d="M 620 ${OT} L 760 ${OT} L 640 ${H} L 440 ${H}Z"/><path class="ray" style="animation-delay:-4s" d="M 1080 ${OT} L 1220 ${OT} L 1160 ${H} L 940 ${H}Z"/><path class="ray" style="animation-delay:-1s" d="M 1420 ${OT} L 1560 ${OT} L 1640 ${H} L 1380 ${H}Z"/></g>
+<g id="ambient"></g>
+<g id="seabed"></g>
+<path d="${waveD(-15)}" fill="#fff" opacity=".3"><animate attributeName="d" values="${waveD(-15)};${waveD(15)};${waveD(-15)}" dur="4s" repeatCount="indefinite"/></path>
+<path d="${waveD(12)}" fill="#bff3ff" opacity=".28"><animate attributeName="d" values="${waveD(12)};${waveD(-12)};${waveD(12)}" dur="5.5s" repeatCount="indefinite"/></path>
+<g id="bubbles"></g>
+<g id="fishLayer"></g>
+<g id="hookLayer">
+<g id="rod" class="rod idle">
+<path d="M 585 206 H 775 Q 758 246 712 250 H 648 Q 602 246 585 206Z" fill="url(#wood)" stroke="#d9825b" stroke-width="3" stroke-linejoin="round"/>
+<path d="M 590 220 H 770 L 764 232 H 596Z" fill="#f472b6"/>
+<path d="M 620 234V248M 660 234V250M 700 234V250M 740 234V246" stroke="#d9825b" stroke-width="2.5" opacity=".5" stroke-linecap="round"/>
+<path d="M 596 210 H 764" stroke="#fff" stroke-width="3" opacity=".8" stroke-linecap="round"/>
+<rect x="619" y="162" width="42" height="48" rx="17" fill="#fda4af" stroke="#e11d48" stroke-width="2.5"/>
+<rect x="628" y="176" width="24" height="10" rx="5" fill="#fff" opacity=".6"/>
+<circle cx="640" cy="142" r="22" fill="#ffe3cc" stroke="#e8a88a" stroke-width="2.5"/>
+<ellipse cx="640" cy="128" rx="36" ry="8" fill="#fde68a" stroke="#d99a1e" stroke-width="2.5"/>
+<path d="M 618 126 Q 640 96 662 126Z" fill="#fbbf24" stroke="#d99a1e" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M 620 122 Q 640 130 660 122" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+<circle cx="631" cy="144" r="3.4" fill="#3b2a5a"/><circle cx="649" cy="144" r="3.4" fill="#3b2a5a"/><circle cx="630" cy="143" r="1.1" fill="#fff"/><circle cx="648" cy="143" r="1.1" fill="#fff"/>
+<ellipse cx="624" cy="151" rx="5" ry="3" fill="#ff9aa8" opacity=".8"/><ellipse cx="656" cy="151" rx="5" ry="3" fill="#ff9aa8" opacity=".8"/>
+<path d="M 636 152 Q 640 157 644 152" fill="none" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="668" y="176" width="40" height="30" rx="10" fill="#e0e7ff" stroke="#818cf8" stroke-width="2.5"/><circle cx="688" cy="191" r="7" fill="#818cf8"/><circle cx="686" cy="189" r="2" fill="#fff"/>
+<path d="M 706 200 Q 765 130 800 76" fill="none" stroke="#6b3fa0" stroke-width="7" stroke-linecap="round"/>
+<path d="M 708 196 Q 764 128 798 78" fill="none" stroke="#f9a8d4" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M 654 172 Q 690 176 716 194" fill="none" stroke="#ffe3cc" stroke-width="9" stroke-linecap="round"/>
+<circle cx="718" cy="194" r="9" fill="#f59e0b" stroke="#6b3fa0" stroke-width="3"/>
+<circle class="tap-ring" cx="800" cy="76" r="14" fill="none" stroke="#fff" stroke-width="3"/>
+<circle cx="800" cy="76" r="7" fill="#f43f5e" stroke="#fff" stroke-width="2"/>
+<g class="rod-label"><rect x="598" y="262" width="176" height="34" rx="17" fill="#ec4899" fill-opacity=".85" stroke="#fff" stroke-width="2.5"/><text x="686" y="285" text-anchor="middle" fill="#fff" font-size="17" font-weight="800" font-family="'Baloo 2', Lexend, sans-serif">Bấm phím bất kỳ ♥</text></g>
+<rect id="rodHit" x="560" y="30" width="320" height="280" fill="transparent" pointer-events="all" style="cursor:pointer"/>
+</g>
+<line id="hookLine" x1="800" y1="76" x2="800" y2="${OT - 20}" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-linecap="round"/>
+<g id="hookG" transform="translate(800, ${OT - 20})">
+<circle cx="0" cy="-16" r="7" fill="#fb7185" stroke="#fff" stroke-width="2"/>
+<path d="M -8 -8 Q -8 16 8 16 Q 19 16 19 -2" fill="none" stroke="#92400e" stroke-width="11" stroke-linecap="round"/>
+<path d="M -8 -8 Q -8 16 8 16 Q 19 16 19 -2" fill="none" stroke="url(#hk)" stroke-width="6" stroke-linecap="round"/>
+<g id="hookCatch" transform="translate(0, 50) scale(0.35)" style="display:none"><image id="hookCatchImg"/></g>
+</g></g>
+</svg>
 
-            const createFish = useCallback((existing = []) => {
-                const rand = Math.random();
-                let type;
-                if (rand < 0.10 && !bossSpawnedRef.current) { type = 'boss_van_can'; bossSpawnedRef.current = true; }
-                else if (rand < 0.18) type = 'ca_den';
-                else if (rand < 0.30) type = 'ca_to';
-                else if (rand < 0.45) type = 'squid';
-                else if (rand < 0.58) type = 'ca_xinh';
-                else if (rand < 0.80) type = 'ca_be'; 
-                else type = Math.random() > 0.5 ? 'trash_bottle' : 'trash_boot'; // 20% RÁC
+<div id="hud" hidden>
+<div class="hud-card glass">
+<div class="hc-top"><span class="hc-score"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z"/></svg><b id="hudMoney">0</b></span><span id="hudCombo" class="combo"><i></i><i></i><i></i></span></div>
+<div id="targetBar" class="hc-target" hidden><span class="t-emoji" id="tEmoji"></span><div class="t-col"><span class="t-lab">Mục tiêu · +${TARGET_BONUS}</span><span class="t-word"><span id="tWord"></span> <small id="tVi"></small></span></div></div>
+</div>
+<div id="toastWrap"></div>
+<div class="pill glass"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="hudTime"></span></div>
+</div>
 
-                const dir = Math.random() > 0.5 ? 1 : -1;
-                let y; let attempts = 0;
-                do { y = OCEAN_TOP + 120 + Math.random() * 480; attempts++; } 
-                while (existing.some(f => Math.abs(f.y - y) < 180) && attempts < 100);
+<div id="menu"></div>
 
-                return { id: Math.random(), type, x: dir === 1 ? -600 : SCREEN_WIDTH + 600, y, direction: dir, speed: type.includes('trash') ? 1.2 : (type.includes('boss') ? 2.4 : 3.5 + Math.random() * 4.8), waveOffset: Math.random() * Math.PI * 2 };
-            }, []);
+<div id="soundWrap" class="sound-wrap" hidden><button id="soundBtn" class="sound-btn glass pop3d" title="Bật/tắt giọng đọc">🔊</button></div>`;
 
-            useEffect(() => { if(activeFish.length === 0) { const initial = []; for(let i=0; i<18; i++) { const nf = createFish(initial); initial.push(nf); } setActiveFish(initial); } }, [createFish]);
+const svgEl = { ambient: $('ambient'), bubbles: $('bubbles'), fishLayer: $('fishLayer'), seabed: $('seabed'), hookLine: $('hookLine'), hookG: $('hookG'), hookCatch: $('hookCatch'), hookCatchImg: $('hookCatchImg') };
 
-            const triggerConfetti = (x, y) => {
-                const stars = Array.from({length: 12}).map((_, i) => ({ id: Math.random(), x, y, tx: (Math.random()-0.5) * 350, ty: (Math.random()-0.5) * 350 }));
-                setConfetti(stars);
-                setTimeout(() => setConfetti([]), 700);
-            };
+function fit() { const h = app.clientHeight || H, w = app.clientWidth || W; const vw = H * w / h; $('stage').setAttribute('viewBox', `${W / 2 - vw / 2} 0 ${vw} ${H}`); }
+const pxAt = (x, y) => { const h = app.clientHeight || H, w = app.clientWidth || W, sc = h / H, vw = H * w / h; return [(x - (W / 2 - vw / 2)) * sc, y * sc]; };
+window.addEventListener('resize', fit); fit();
 
-            const animate = useCallback(() => {
-                setActiveFish(prev => prev.map(f => {
-                    let nx = f.x + (f.direction * f.speed);
-                    if (f.direction === 1 && nx > SCREEN_WIDTH + 800) nx = -600;
-                    if (f.direction === -1 && nx < -800) nx = SCREEN_WIDTH + 600;
-                    if (Math.random() < 0.02) {
-                        setBubbles(pb => [...pb.slice(-20), { id: Math.random(), x: f.x, y: f.y + Math.sin(f.waveOffset)*28, color: FISH_DATA[f.type].color }]);
-                    }
-                    return { ...f, x: nx, waveOffset: f.waveOffset + 0.05 };
-                }));
+// Đáy biển: đồi xa, rong, san hô 2 tông, sao biển, vỏ sò, đá
+(function seabed() {
+    const sw = (x, h, c1, c2, d) => {
+        const p = (a, b) => `M ${x} ${H} Q ${x + a} ${H - h * .4} ${x} ${H - h * .6} T ${x + b} ${H - h}`;
+        const v = `${p(30, 0)};${p(-30, 24)};${p(30, 0)}`;
+        return `<path d="${p(30, 0)}" fill="none" stroke="${c2}" stroke-width="17" stroke-linecap="round"><animate attributeName="d" values="${v}" dur="${d}s" repeatCount="indefinite"/></path>` +
+            `<path d="${p(30, 0)}" fill="none" stroke="${c1}" stroke-width="9" stroke-linecap="round"><animate attributeName="d" values="${v}" dur="${d}s" repeatCount="indefinite"/></path>`;
+    };
+    const coral = (x, c1, c2, s) => {
+        const d = 'M0 0V-90M0 -46L-34 -98M0 -60L36 -112M-34 -98V-120M36 -112V-134';
+        return `<g transform="translate(${x},${H}) scale(${s})" fill="none" stroke-linecap="round"><path d="${d}" stroke="${c2}" stroke-width="20"/><path d="${d}" stroke="${c1}" stroke-width="12"/><g fill="#fff" stroke="none" opacity=".75"><circle cx="-34" cy="-122" r="4.5"/><circle cx="36" cy="-136" r="4.5"/><circle cx="0" cy="-92" r="4.5"/><circle cx="-4" cy="-30" r="3"/></g></g>`;
+    };
+    const fan = (x, c, s) => `<g transform="translate(${x},${H}) scale(${s})"><path d="M0 0 Q -70 -60 -60 -120 Q 0 -90 0 -90 Q 0 -90 60 -120 Q 70 -60 0 0Z" fill="${c}" opacity=".85" stroke="#fff" stroke-width="2.5" stroke-opacity=".5"/><path d="M0 0V-88M0 -10L-40 -90M0 -10L40 -90M0 -10L-22 -96M0 -10L22 -96" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/></g>`;
+    const rock = (x, w, h) => `<ellipse cx="${x}" cy="${H}" rx="${w}" ry="${h}" fill="url(#rk)"/><ellipse cx="${x - w * .25}" cy="${H - h * .4}" rx="${w * .5}" ry="${h * .28}" fill="#fff" opacity=".3"/>`;
+    const star = (x, y, c, s) => `<g transform="translate(${x},${y}) scale(${s}) rotate(-12)"><path d="M0 -18 L5 -6 L18 -5 L8 3 L11 16 L0 9 L-11 16 L-8 3 L-18 -5 L-5 -6Z" fill="${c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="0" r="2.6" fill="#fff" opacity=".8"/></g>`;
+    const shell = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><path d="M-16 6 Q-16 -14 0 -16 Q16 -14 16 6Z" fill="#ffd9ec" stroke="#f472b6" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 -15V6M-8 -12L-6 6M8 -12L6 6" stroke="#f472b6" stroke-width="2" opacity=".6"/></g>`;
+    svgEl.seabed.innerHTML =
+        `<path d="M -400 ${H} L -400 ${H - 170} Q 100 ${H - 270} 500 ${H - 150} T 1100 ${H - 180} T 1800 ${H - 140} L 1800 ${H}Z" fill="#1e3a8a" opacity=".25"/>` +
+        `<path d="M -400 ${H} L -400 ${H - 110} Q 250 ${H - 190} 700 ${H - 100} T 1400 ${H - 120} T 2000 ${H - 90} L 2000 ${H}Z" fill="#312e81" opacity=".25"/>` +
+        sw(-380, 140, '#6ee7b7', '#059669', 3.1) + sw(-200, 110, '#34d399', '#047857', 2.7) + sw(1830, 150, '#4ade80', '#15803d', 3.3) + sw(2020, 120, '#6ee7b7', '#059669', 2.9) +
+        sw(90, 150, '#6ee7b7', '#059669', 3.2) + sw(130, 110, '#34d399', '#047857', 2.6) + sw(560, 130, '#4ade80', '#15803d', 3.6) + sw(1010, 160, '#6ee7b7', '#059669', 3) + sw(1490, 140, '#34d399', '#047857', 2.8) + sw(1530, 100, '#4ade80', '#15803d', 3.4) +
+        coral(-300, '#ffc2d9', '#e91e63', 1) + coral(1950, '#f9a8d4', '#c2185b', 1) + coral(260, '#ff9db0', '#d81b60', 1) + coral(760, '#ffd0a6', '#f4511e', .8) + coral(1260, '#fdd0a2', '#fb8c00', 1.1) +
+        fan(430, '#f48fb1', .8) + fan(1130, '#ce93d8', .9) + fan(1700, '#f48fb1', 1) +
+        `<path d="M -1500 ${H - 40} L 0 ${H - 40} Q 300 ${H - 95} 600 ${H - 50} T 1200 ${H - 62} T 1600 ${H - 46} L 3100 ${H - 46} V ${H} H -1500Z" fill="url(#sand)"/>` +
+        `<path d="M -1500 ${H - 40} L 0 ${H - 40} Q 300 ${H - 95} 600 ${H - 50} T 1200 ${H - 62} T 1600 ${H - 46}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>` +
+        rock(420, 60, 34) + rock(930, 80, 40) + rock(1380, 54, 28) +
+        star(560, H - 28, '#ffb74d', 1) + star(1060, H - 34, '#ff8a80', .85) + star(240, H - 24, '#ffd54f', .7) +
+        shell(760, H - 22, 1) + shell(1250, H - 26, .8) +
+        `<g fill="#fff" opacity=".85"><circle cx="680" cy="${H - 22}" r="7"/><circle cx="1130" cy="${H - 30}" r="6"/><circle cx="180" cy="${H - 26}" r="5"/></g>` +
+        `<g fill="#fff" opacity=".9"><circle cx="677" cy="${H - 25}" r="2"/><circle cx="1127" cy="${H - 33}" r="2"/><circle cx="177" cy="${H - 29}" r="1.6"/></g>`;
+})();
+for (let i = 0; i < 12; i++) {
+    const cx = Math.random() * W, r = 4 + Math.random() * 8, g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'ambient-bubble'); g.style.animationDelay = `${i * 1.5}s`;
+    g.innerHTML = `<circle cx="${cx}" cy="${H + 100}" r="${r}" fill="none" stroke="white" stroke-width="1.2"/><circle cx="${cx - 2}" cy="${H + 98}" r="2" fill="white"/>`;
+    svgEl.ambient.appendChild(g);
+}
 
-                if (hookStatus === 'dropping') {
-                    if (currentHookY.current < SCREEN_HEIGHT - 80) { currentHookY.current += 19; } else { setHookStatus('retracting'); }
-                    setHookPos(p => ({ ...p, y: currentHookY.current }));
-                    setActiveFish(prev => {
-                        const hit = prev.find(f => {
-                            const dx = Math.abs(f.x - SCREEN_WIDTH/2);
-                            const dy = Math.abs((f.y + Math.sin(f.waveOffset)*28) - currentHookY.current);
-                            return (dx*dx)/(FISH_DATA[f.type].rx*FISH_DATA[f.type].rx) + (dy*dy)/(FISH_DATA[f.type].ry*FISH_DATA[f.type].ry) <= HITBOX_MULTIPLIER;
-                        });
-                        if (hit) {
-                            setActiveCatch(hit.type); setHookStatus('retracting');
-                            if (FISH_DATA[hit.type].val >= 15 || hit.type.includes('trash')) setIsShaking(true); 
-                            return [...prev.filter(x => x.id !== hit.id), createFish(prev)];
-                        }
-                        return prev;
-                    });
-                } else if (hookStatus === 'retracting') {
-                    const weight = activeCatch ? Math.abs(FISH_DATA[activeCatch].val) : 0;
-                    if (currentHookY.current > OCEAN_TOP - 20) { currentHookY.current -= Math.max(7, 36 - weight * 1.5); } else {
-                        setIsShaking(false);
-                        if (activeCatch) {
-                            const data = FISH_DATA[activeCatch]; 
-                            let val = data.val; 
-                            let next = comboCount + 1; 
-                            let isTrash = activeCatch.includes('trash');
-                            let msg = `${val} CÂN`;
-                            
-                            if (activeCatch === 'boss_van_can') {
-                                msg = "CÁ VẠN CÂN !!!"; triggerConfetti(SCREEN_WIDTH/2, OCEAN_TOP);
-                            } else if (isTrash) {
-                                msg = "NHẶT ĐƯỢC RÁC !!!"; next = 0;
-                            } else if (next === 3) {
-                                val *= 2; next = 0; msg = `🔥 COMBO: ${val} CÂN`;
-                            }
-                            
-                            setFlyFish({ type: activeCatch, x: SCREEN_WIDTH/2, y: OCEAN_TOP });
-                            const catchVal = val; 
-                            setTimeout(() => { 
-                                setMoney(prev => Math.max(0, prev + catchVal));
-                                setFlyFish(null); 
-                            }, 850);
+// ================= GIỌNG ĐỌC: CHỈ ĐỌC TỪ VỰNG =================
+let VOICE = null;
+const synth = window.speechSynthesis;
+function pickVoice() {
+    if (!synth) return;
+    const vs = synth.getVoices().filter((v) => /^en/i.test(v.lang));
+    if (!vs.length) return;
+    const score = (v) => { const n = v.name; let s = 0;
+        if (/natural|neural|online/i.test(n)) s += 12; if (/google/i.test(n)) s += 7;
+        if (/samantha|ava\b|allison|aria|jenny|michelle|zoe|karen|serena|moira|emma|joanna|salli|kendra|libby|sonia/i.test(n)) s += 6;
+        if (/en[-_]US/i.test(v.lang)) s += 3; if (!v.localService) s += 1;
+        if (/compact|espeak|robot|fred|ralph|zarvox|whisper|bells|boing|cellos|trinoids|albert|junior|organ|bad news|good news|bubbles|jester/i.test(n)) s -= 15;
+        return s; };
+    VOICE = vs.slice().sort((a, b) => score(b) - score(a))[0];
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+function speak(word) {
+    if (!S.sound || !synth) return;
+    try {
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-US';
+        u.rate = 0.85; u.pitch = 1.05; u.volume = 1;
+        synth.speak(u);
+    } catch (e) {}
+}
 
-                            setToast({ text: msg, bad: isTrash, isBoss: activeCatch === 'boss_van_can' });
-                            setTimeout(() => setToast(null), 1800); setActiveCatch(null);
-                        } else { setComboCount(0); }
-                        currentHookY.current = OCEAN_TOP - 20; setHookStatus('idle');
-                    }
-                    setHookPos(p => ({ ...p, y: currentHookY.current }));
-                }
-                requestRef.current = requestAnimationFrame(animate);
-            }, [hookStatus, activeCatch, createFish, comboCount]);
+function showWord(key, isTarget) {
+    const d = WORDS[key], bad = !!d.trash, isNew = !S.learned.includes(key);
+    if (isNew) { S.learned.push(key); saveJson('fish_words_v2', S.learned); }
+    if (!S.roundWords.includes(key)) S.roundWords.push(key);
+    // Không hiện thẻ từ nữa, chỉ đọc từ vựng
+    speak(d.en);
+}
 
-            useEffect(() => { requestRef.current = requestAnimationFrame(animate); return () => cancelAnimationFrame(requestRef.current); }, [animate]);
+// ================= TỪ MỤC TIÊU =================
+function updateTargetBar() {
+    const bar = $('targetBar');
+    if (S.state !== 'playing' || !S.target) { bar.hidden = true; return; }
+    const w = WORDS[S.target];
+    $('tEmoji').textContent = w.emoji; $('tWord').textContent = w.en.toUpperCase(); $('tVi').textContent = '(' + w.vi + ')';
+    bar.hidden = false; bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop');
+}
+function pickTarget() {
+    const present = [...new Set(S.fish.filter((f) => !WORDS[f.word].trash).map((f) => f.word))].filter((w) => w !== S.target);
+    S.target = present.length ? pick(present) : pick(VOCAB_KEYS);
+    S.fish.forEach(styleLabel);
+    updateTargetBar();
+}
+$('targetBar').addEventListener('click', () => { if (S.target) speak(WORDS[S.target].en); });
 
-            useEffect(() => {
-                if (gameState === 'playing' && typeof timeLeft === 'number' && timeLeft > 0) { 
-                    const timer = setInterval(() => setTimeLeft(t => t - 1), 1000); return () => clearInterval(timer); 
-                } else if (timeLeft === 0 && gameState === 'playing') {
-                    setGameState('result');
-                    const next = [...leaderboard, { name: studentName || "ẨN DANH", score: money }].sort((a,b) => b.score - a.score).slice(0, 5);
-                    setLeaderboard(next); localStorage.setItem('fish_legend_v2', JSON.stringify(next));
-                }
-            }, [gameState, timeLeft, money, studentName, leaderboard]);
+// ================= CÁ =================
+const LANES = [360, 565, 770], LANE = LANES.map((y) => ({ y, dir: 1, speed: 4 }));
+const RING0 = -700, RING = 3000, PER_LANE = 5, AMP = 16;
+const POOL = [['ca_den', 5], ['ca_to', 6], ['squid', 6], ['ca_dep', 7], ['ca_xinh', 8], ['ca_kim', 7], ['ca_nho', 8], ['ca_be', 9],
+    ['ca_he', 7], ['ca_tang', 6], ['ca_hong', 6], ['ca_luc', 6], ['tom', 7], ['cua', 5], ['sua', 5], ['rua', 3], ['ca_ngua', 4], ['bach_tuoc', 4], ['ca_noc', 5]];
+const POOL_SUM = POOL.reduce((a, p) => a + p[1], 0);
+function pickType() {
+    const r = Math.random();
+    if (r < 0.03 && !S.bossSpawned) return 'boss_van_can';
+    if (r > 0.95) return Math.random() > 0.5 ? 'trash_bottle' : 'trash_boot';   // rác ~5%
+    let k = Math.random() * POOL_SUM;
+    for (const [t, w] of POOL) { if ((k -= w) < 0) return t; }
+    return 'ca_be';
+}
+const halfW = (t) => FISH_DATA[t].width / 2;
+function laneClear(li, x, type) {
+    return S.fish.every((f) => {
+        if (f.lane !== li) return true;
+        let dx = Math.abs(f.x - x); dx = Math.min(dx, RING - dx);
+        return dx > halfW(f.type) + halfW(type) + 80;
+    });
+}
+// Mỗi làn: cùng hướng, cùng tốc độ => cá cùng làn không bao giờ chồng nhau
+function refill() {
+    for (let li = 0; li < LANE.length; li++) {
+        if (S.fish.filter((f) => f.lane === li).length >= PER_LANE) continue;
+        const x = LANE[li].dir === 1 ? RING0 : RING0 + RING - 1, t = pickType();
+        if (laneClear(li, x, t)) S.fish.push(createFish(li, x, t));
+    }
+}
+function createFish(li, x, type) {
+    if (type === 'boss_van_can') S.bossSpawned = true;
+    const lane = LANE[li], dir = lane.dir, d = FISH_DATA[type], el = document.createElementNS(NS, 'g');
+    const ly = -d.height / 2 - (type === 'ca_to' || type === 'boss_van_can' ? 34 : 14);
+    el.innerHTML =
+        `<g transform="scale(${dir}, 1)"><ellipse cx="0" cy="${d.height / 2 + 6}" rx="${d.width * .35}" ry="8" fill="#0b1e55" opacity=".18"/><image href="${fishSrc(type)}" x="${-d.width / 2}" y="${-d.height / 2}" width="${d.width}" height="${d.height}"/></g>` +
+        `<g class="fish-label"><rect rx="16" y="${ly - 23}" height="32"/><text x="0" y="${ly - 1}" text-anchor="middle" font-family="'Baloo 2', Lexend, sans-serif" font-size="20" font-weight="800"></text></g>`;
+    svgEl.fishLayer.appendChild(el);
+    let word;
+    if (type === 'trash_bottle') word = 'plastic_bottle';
+    else if (type === 'trash_boot') word = 'old_boot';
+    else if (S.target && S.state === 'playing' && Math.random() < 0.3) word = S.target;
+    else word = pick(VOCAB_KEYS);
+    const f = { body: el.firstElementChild, type, word, lane: li, x, y: lane.y, direction: dir, speed: lane.speed, waveOffset: Math.random() * Math.PI * 2, el,
+        labelG: el.querySelector('.fish-label'), rect: el.querySelector('rect'), text: el.querySelector('text') };
+    styleLabel(f); placeFish(f);
+    return f;
+}
+function styleLabel(f) {
+    const w = WORDS[f.word], bad = !!w.trash, isT = S.state === 'playing' && !bad && f.word === S.target;
+    const lw = w.en.length * 13 + 26;
+    f.text.textContent = w.en;
+    f.rect.setAttribute('x', -lw / 2); f.rect.setAttribute('width', lw);
+    f.rect.setAttribute('fill', isT ? '#fde047' : '#ffffff');
+    f.rect.setAttribute('fill-opacity', isT ? '1' : '0.92');
+    f.rect.setAttribute('stroke', isT ? '#f59e0b' : (bad ? '#fb7185' : '#f9a8d4'));
+    f.rect.setAttribute('stroke-width', isT ? '3' : '2.5');
+    f.text.setAttribute('fill', isT ? '#7c2d12' : (bad ? '#e11d48' : '#7c3aed'));
+    f.labelG.setAttribute('class', 'fish-label' + (isT ? ' is-target' : ''));
+}
+function pathY(l, x) {
+    const t = x / l.wl + l.ph, T = Math.PI * 2;
+    const v = l.shape === 0 ? Math.sin(t * T)
+        : l.shape === 1 ? 0.75 * Math.sin(t * T) + 0.25 * Math.sin(t * T * 3 + 2)
+        : 0.6 * Math.sin(t * T) + 0.4 * Math.sin(t * T * 2 + 1);
+    return v * l.amp;
+}
+const fy = (f) => f.y + pathY(LANE[f.lane], f.x) + Math.sin(f.waveOffset) * 6;
+function placeFish(f) {
+    const l = LANE[f.lane], slope = (pathY(l, f.x + 3) - pathY(l, f.x - 3)) / 6;
+    const a = Math.max(-35, Math.min(35, Math.atan(slope) * 57.3));
+    f.body.setAttribute('transform', `rotate(${a.toFixed(1)}) scale(${f.direction},1)`);
+    f.el.setAttribute('transform', `translate(${f.x}, ${fy(f)})`);
+}
+function spawnBubble(x, y, color) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('transform', `translate(${x}, ${y})`);
+    g.innerHTML = `<g class="water-bubble"><circle r="7" fill="rgba(255,255,255,.15)" stroke="${color || 'white'}" stroke-width="1.4" opacity=".8"/><circle cx="-2.5" cy="-2.5" r="2" fill="white" opacity=".9"/></g>`;
+    svgEl.bubbles.appendChild(g);
+    setTimeout(() => g.remove(), 2100);
+}
+function resetFish() {
+    svgEl.fishLayer.innerHTML = ''; S.fish = [];
+    const base = Math.random() > 0.5 ? 1 : -1, shapes = [0, 1, 2].sort(() => Math.random() - 0.5);
+    LANE.forEach((l, i) => {
+        l.dir = i % 2 ? -base : base; l.speed = 3 + Math.random() * 3.5;
+        l.shape = shapes[i]; l.amp = 18 + Math.random() * 22; l.wl = 600 + Math.random() * 700; l.ph = Math.random();
+        const off = Math.random() * RING;
+        for (let k = 0; k < PER_LANE; k++) S.fish.push(createFish(i, RING0 + ((off + k * RING / PER_LANE) % RING), pickType()));
+    });
+}
 
-            const startGame = (mode) => { bossSpawnedRef.current = false; setStudentName(tempName.trim().toUpperCase() || "ẨN DANH"); setGameState('playing'); setTimeLeft(mode === 'Classic' ? '∞' : 30); setMoney(0); setComboCount(0); setHookStatus('idle'); currentHookY.current = OCEAN_TOP - 20; };
+// ================= HIỆU ỨNG / HUD =================
+function setShake(on) { S.shaking = on; app.classList.toggle('shake-active', on); }
+function triggerConfetti(x, y) {
+    for (let i = 0; i < 12; i++) {
+        const s = document.createElement('div');
+        s.className = 'confetti-star'; s.textContent = pick(['⭐', '💖', '✨']);
+        s.style.left = x + 'px'; s.style.top = y + 'px';
+        s.style.setProperty('--tx', ((Math.random() - 0.5) * 350) + 'px'); s.style.setProperty('--ty', ((Math.random() - 0.5) * 350) + 'px');
+        app.appendChild(s); setTimeout(() => s.remove(), 700);
+    }
+}
+function flyFish(type) {
+    const d = document.createElement('div');
+    d.className = 'catching-fly';
+    const [qx, qy] = pxAt(W / 2, OT); d.style.setProperty('--sx', qx + 'px'); d.style.setProperty('--sy', qy + 'px');
+    d.innerHTML = `<img src="${fishSrc(type)}" style="width:${type === 'boss_van_can' ? 140 : 70}px" alt="">`;
+    app.appendChild(d); setTimeout(() => d.remove(), 850);
+}
+function showToast(text, bad, big) {
+    const wrap = $('toastWrap');
+    wrap.innerHTML = `<div class="toast glass ${bad ? 'bad' : ''} ${big ? 'big' : ''}">${esc(text)}</div>`;
+    clearTimeout(S.toastTimer);
+    S.toastTimer = setTimeout(() => { wrap.innerHTML = ''; }, 1800);
+}
+function updateHud() {
+    $('hudMoney').textContent = S.money;
+    document.querySelectorAll('#hudCombo i').forEach((e, i) => e.classList.toggle('on', i < S.combo));
+    $('hudTime').textContent = typeof S.timeLeft === 'number' ? S.timeLeft + 's' : S.timeLeft;
+}
+function updateCastBtn() { $('rod').setAttribute('class', 'rod ' + (S.hookStatus === 'idle' ? 'idle' : 'busy')); }
+function showCatchOnHook(type) {
+    if (!type) { svgEl.hookCatch.style.display = 'none'; return; }
+    const d = FISH_DATA[type], im = svgEl.hookCatchImg;
+    im.setAttribute('href', fishSrc(type));
+    im.setAttribute('x', -d.width / 2); im.setAttribute('y', -d.height / 2);
+    im.setAttribute('width', d.width); im.setAttribute('height', d.height);
+    svgEl.hookCatch.style.display = '';
+}
 
-            return (
-                <div className={`w-full h-full relative overflow-hidden ${isShaking ? 'shake-active' : ''}`}>
-                    {flyFish && (
-                        <div className="catching-fly" style={{'--sx': `${flyFish.x}px`, '--sy': `${flyFish.y}px`}}>
-                            <img src={FISH_DATA[flyFish.type].src()} style={{width: flyFish.type === 'boss_van_can' ? 140 : 70}} />
-                        </div>
-                    )}
-                    {confetti.map(s => (
-                        <div key={s.id} className="confetti-star" style={{left: s.x, top: s.y, '--tx': `${s.tx}px`, '--ty': `${s.ty}px`}}>⭐</div>
-                    ))}
+// ================= CÂU =================
+function cast() {
+    if (S.state !== 'playing') return;
+    if (S.hookStatus === 'idle') S.hookStatus = 'dropping';
+    else if (S.hookStatus === 'dropping') S.hookStatus = 'retracting';
+    updateCastBtn();
+}
+function finishCatch() {
+    const type = S.activeCatch, data = FISH_DATA[type];
+    let val = data.val, next = S.combo + 1;
+    const isTrash = type.indexOf('trash') === 0, isBoss = type === 'boss_van_can';
+    let msg = `${val} CÂN`;
+    if (isBoss) { msg = 'CÁ VẠN CÂN !!!'; triggerConfetti(...pxAt(W / 2, OT)); }
+    else if (isTrash) { msg = 'NHẶT ĐƯỢC RÁC !!!'; next = 0; }
+    else if (next === 3) { val *= 2; next = 0; msg = `🔥 COMBO: ${val} CÂN`; }
 
-                    {/* HUD */}
-                    {gameState === 'playing' && (
-                        <div className="absolute top-0 w-full p-3 flex justify-between items-start z-50 pointer-events-none">
-                            <div className="flex flex-col gap-1 pointer-events-auto">
-                                <div className="hud-glass px-3 py-1 rounded-full shadow-md h-7 flex items-center">
-                                    <p className="text-[10px] font-black uppercase">{studentName}: <span className="text-indigo-600 ml-1 font-black">{money} ⭐</span></p>
-                                </div>
-                                <div className="hud-glass px-2 py-0.5 rounded-full w-fit"><p className="text-[8px] font-black uppercase text-indigo-400">Combo: {comboCount}/3</p></div>
-                            </div>
-                            {toast && <div className="toast-animate"><div className={`hud-glass px-6 py-2 rounded-full border-2 shadow-xl ${toast.bad ? 'border-red-500 bg-red-50/80' : 'border-yellow-400'}`}><span className={`font-black uppercase tracking-tight ${toast.isBoss ? 'text-2xl text-orange-600 italic' : 'text-sm text-slate-800'}`}>{toast.text}</span></div></div>}
-                            <div className="hud-glass px-3 py-1 rounded-full pointer-events-auto flex items-center h-7"><span className="text-[10px] font-black uppercase">{timeLeft}{typeof timeLeft === 'number' ? 's' : ''}</span></div>
-                        </div>
-                    )}
+    const word = S.activeWord, isTarget = !isTrash && word === S.target;
+    if (isTarget) { val += TARGET_BONUS; S.targetHits += 1; triggerConfetti(...pxAt(W / 2, OT)); }
 
-                    {/* MENU */}
-                    {gameState !== 'playing' && (
-                        <div className="absolute inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                            <div className="hud-glass p-5 rounded-[2rem] shadow-2xl flex flex-col items-center gap-3 max-w-[260px] w-full border-white/50 animate-in zoom-in duration-300">
-                                <h1 className="text-lg font-black text-indigo-900 italic uppercase leading-none">CÂU CÁ VẠN CÂN</h1>
-                                {gameState === 'result' && <div className="text-center w-full py-2 bg-indigo-50/50 rounded-xl border border-indigo-100"><p className="text-[9px] font-bold text-slate-500 uppercase">KẾT QUẢ</p><h2 className="text-3xl font-black text-indigo-600 leading-none">{money} ⭐</h2></div>}
-                                <div className="w-full bg-white/40 p-2.5 rounded-xl border border-white/30">
-                                    <h3 className="text-[9px] font-black text-indigo-800 uppercase mb-1.5 italic">🏆 BẢNG VÀNG</h3>
-                                    <div className="space-y-1 max-h-[80px] overflow-y-auto pr-1">
-                                        {leaderboard.map((e, i) => (
-                                            <div key={i} className="flex justify-between text-[10px] font-bold text-slate-700 border-b border-white/10 pb-0.5">
-                                                <span>{i+1}. {e.name.length > 10 ? e.name.substring(0, 8) + '..' : e.name}</span>
-                                                <span className="text-indigo-600">{e.score}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                                <input type="text" placeholder="TÊN BẠN..." value={tempName} onChange={(e) => setTempName(e.target.value)} className="w-full px-4 py-2 rounded-lg border-2 text-center font-bold text-xs focus:outline-none uppercase bg-white/80 shadow-inner" />
-                                <div className="w-full flex flex-col gap-2"><button onClick={() => startGame(30)} className="btn-3d w-full py-2 bg-indigo-600 text-white text-xs font-black rounded-lg uppercase">30 Giây</button><button onClick={() => startGame('Classic')} className="btn-3d w-full py-2 bg-emerald-600 text-white text-xs font-black rounded-lg uppercase">Cổ điển</button></div>
-                            </div>
-                        </div>
-                    )}
-
-                    <svg viewBox={`0 0 ${SCREEN_WIDTH} ${SCREEN_HEIGHT}`} className="w-full h-full" preserveAspectRatio="xMidYMid slice">
-                        <defs><linearGradient id="ocean_g_pro_v_legend" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#3b82f6" stopOpacity="0.2"/><stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.5"/></linearGradient></defs>
-                        <rect width={SCREEN_WIDTH} height={OCEAN_TOP} fill="#bae6fd" />
-                        <rect y={OCEAN_TOP} width={SCREEN_WIDTH} height={SCREEN_HEIGHT - OCEAN_TOP} fill="url(#ocean_g_pro_v_legend)" />
-                        
-                        {/* BONG BÓNG NƯỚC NỀN */}
-                        {[...Array(12)].map((_, i) => (
-                            <g key={i} className="ambient-bubble" style={{ animationDelay: `${i * 1.5}s` }}>
-                                <circle cx={Math.random() * SCREEN_WIDTH} cy={SCREEN_HEIGHT + 100} r={4 + Math.random() * 8} fill="none" stroke="white" strokeWidth="1" opacity="0.3" />
-                                <circle cx={Math.random() * SCREEN_WIDTH - 2} cy={SCREEN_HEIGHT + 100 - 2} r={2} fill="white" opacity="0.3" />
-                            </g>
-                        ))}
-
-                        <path d={`M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP - 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z`} fill="#fff" opacity="0.1">
-                            <animate attributeName="d" values="M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP - 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z; M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP + 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z; M 0 ${OCEAN_TOP} Q 200 ${OCEAN_TOP - 15} 400 ${OCEAN_TOP} T 800 ${OCEAN_TOP} T 1200 ${OCEAN_TOP} T 1600 ${OCEAN_TOP} V ${OCEAN_TOP + 20} H 0 Z" dur="4s" repeatCount="indefinite" />
-                        </path>
-
-                        {bubbles.map(b => (
-                            <WaterBubble key={b.id} x={b.x} y={b.y} color={b.color} />
-                        ))}
-
-                        {activeFish.map(f => (
-                            <g key={f.id} transform={`translate(${f.x}, ${f.y + Math.sin(f.waveOffset)*28}) scale(${f.direction}, 1)`}>
-                                <ellipse cx="0" cy="20" rx="35" ry="10" fill="black" opacity="0.1" />
-                                <image href={FISH_DATA[f.type].src()} x={-FISH_DATA[f.type].width/2} y={-FISH_DATA[f.type].height/2} width={FISH_DATA[f.type].width} height={FISH_DATA[f.type].height} />
-                            </g>
-                        ))}
-
-                        <g>
-                            <line x1={hookPos.x + (isShaking ? Math.sin(Date.now()*0.1)*5 : 0)} y1={-500} x2={hookPos.x + (isShaking ? Math.sin(Date.now()*0.1)*5 : 0)} y2={hookPos.y} stroke="#fb923c" strokeWidth="9" strokeLinecap="round" />
-                            <g transform={`translate(${hookPos.x + (isShaking ? Math.sin(Date.now()*0.1)*5 : 0)}, ${hookPos.y})`}>
-                                <path d="M -8 -10 Q -8 15 8 15 Q 18 15 18 -2" fill="none" stroke="#B8860B" strokeWidth="10" strokeLinecap="round" />
-                                {activeCatch && (
-                                    <g transform="translate(0, 50) scale(0.35)">
-                                        <image href={FISH_DATA[activeCatch].src()} x={-FISH_DATA[activeCatch].width/2} y={-FISH_DATA[activeCatch].height/2} width={FISH_DATA[activeCatch].width} height={FISH_DATA[activeCatch].height} />
-                                    </g>
-                                )}
-                            </g>
-                        </g>
-                    </svg>
-
-                    {gameState === 'playing' && (
-                        <div className="absolute top-[70px] right-6 z-50">
-                            <button onClick={() => { if(hookStatus==='idle'){setHookStatus('dropping');} else if(hookStatus==='dropping'){setHookStatus('retracting');} }} disabled={hookStatus==='retracting'} className={`btn-3d w-12 h-12 rounded-full flex items-center justify-center text-white ${hookStatus === 'idle' ? 'bg-emerald-500 shadow-[0_4px_0_#065f46]' : 'bg-orange-500 shadow-[0_4px_0_#9a3412]'} ${hookStatus === 'retracting' ? 'opacity-40' : ''}`}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="M7 22 17 2"/><path d="M15 4 19 8"/><path d="M11 16c0 1.7 1.3 3 3 3s3-1.3 3-3v-2"/></svg></button>
-                        </div>
-                    )}
-                </div>
-            );
+    S.combo = next;
+    showWord(word, isTarget);
+    flyFish(type);
+    const catchVal = val;
+    setTimeout(() => { S.money = Math.max(0, S.money + catchVal); updateHud(); }, 850);
+    // Câu đúng từ mục tiêu: không hiện thông báo (chỉ có hiệu ứng sao + đọc từ)
+    if (isTarget) { clearTimeout(S.toastTimer); $('toastWrap').innerHTML = ''; }
+    else showToast(msg, isTrash, isBoss);
+    S.activeCatch = null; S.activeWord = null;
+    showCatchOnHook(null); updateHud();
+    if (isTarget) pickTarget();
+}
+function frame() {
+    refill();
+    for (const f of S.fish) {
+        let nx = f.x + f.direction * f.speed;
+        if (nx >= RING0 + RING) nx -= RING; else if (nx < RING0) nx += RING;
+        if (Math.random() < 0.02) spawnBubble(f.x, fy(f), '#fff');
+        f.x = nx; f.waveOffset += 0.05; placeFish(f);
+    }
+    if (S.hookStatus === 'dropping') {
+        if (S.hookY < H - 80) S.hookY += 19; else S.hookStatus = 'retracting';
+        const hit = S.fish.find((f) => {
+            const d = FISH_DATA[f.type], dx = Math.abs(f.x - W / 2), dy = Math.abs((fy(f)) - S.hookY);
+            return (dx * dx) / (d.rx * d.rx) + (dy * dy) / (d.ry * d.ry) <= HIT;
+        });
+        if (hit) {
+            S.activeCatch = hit.type; S.activeWord = hit.word; S.hookStatus = 'retracting';
+            if (FISH_DATA[hit.type].val >= 15 || hit.type.indexOf('trash') === 0) setShake(true);
+            showCatchOnHook(hit.type);
+            S.fish = S.fish.filter((x) => x !== hit); hit.el.remove();
         }
+        updateCastBtn();
+    } else if (S.hookStatus === 'retracting') {
+        const weight = S.activeCatch ? Math.abs(FISH_DATA[S.activeCatch].val) : 0;
+        if (S.hookY > OT - 20) S.hookY -= Math.max(7, 36 - weight * 1.5);
+        else {
+            setShake(false);
+            if (S.activeCatch) finishCatch(); else { S.combo = 0; updateHud(); }
+            S.hookY = OT - 20; S.hookStatus = 'idle'; updateCastBtn();
+        }
+    }
+    const hx = W / 2 + (S.shaking ? Math.sin(Date.now() * 0.1) * 5 : 0);
+    svgEl.hookLine.setAttribute('x2', hx); svgEl.hookLine.setAttribute('y2', S.hookY);
+    svgEl.hookG.setAttribute('transform', `translate(${hx}, ${S.hookY})`);
+    requestAnimationFrame(frame);
+}
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
+// ================= MENU =================
+function trimBoard(list) {
+    const by = {};
+    list.forEach((e) => { const m = e.mode || '30'; (by[m] = by[m] || []).push(Object.assign({}, e, { mode: m })); });
+    return Object.values(by).flatMap((a) => a.sort((x, y) => y.score - x.score).slice(0, 10));
+}
+function renderMenu() {
+    const menu = $('menu');
+    if (S.state === 'playing') { menu.hidden = true; return; }
+    menu.hidden = false;
+    if (S.view === 'board') {
+        const rows = S.leaderboard.filter((e) => (e.mode || '30') === S.boardTab).sort((a, b) => b.score - a.score).slice(0, 10);
+        const list = rows.map((e, i) => `<div class="m-row"><span><span class="rk r${i + 1}">${i + 1}</span>${esc(e.name.length > 12 ? e.name.substring(0, 10) + '..' : e.name)}</span><b>${e.score}</b></div>`).join('') || '<p class="m-empty">Chưa có ai, hãy là người đầu tiên! 🐟</p>';
+        const tabs = ['30', '45', '60'].map((m) => `<button data-tab="${m}" class="m-tab ${m === S.boardTab ? 'on' : ''}">${m} giây</button>`).join('');
+        menu.innerHTML = `<div class="m-card glass"><img class="m-mascot" src="${fishSrc('ca_nho')}" alt=""><div class="m-kicker">Câu Cá Vạn Cân</div><h1 class="m-title" style="font-size:26px">🏆 Bảng xếp hạng</h1><div class="m-tabs">${tabs}</div><div class="m-box"><div class="m-list tall">${list}</div></div><button data-view="home" class="m-btn ghost pop3d">← Quay lại</button></div>`;
+        return;
+    }
+    const result = S.state === 'result' ? `<div class="m-res"><small>Kết quả</small><div class="m-score">${S.money}</div><p>Trúng mục tiêu: <b>${S.targetHits}</b> lần</p></div>` : '';
+    const isRes = S.state === 'result';
+    menu.innerHTML = `<div class="m-card glass${isRes ? ' compact' : ''}">
+${isRes ? '' : `<img class="m-mascot" src="${fishSrc('ca_xinh')}" alt="">`}
+<div class="m-kicker">♡ Học từ vựng cùng cá ♡</div>
+<h1 class="m-title">Câu Cá <span>Vạn Cân</span></h1>
+${result}
+<input id="nameInput" class="m-input" type="text" maxlength="20" placeholder="Tên của bạn" value="${esc(S.tempName)}">
+<div class="m-modes">
+<button data-start="30" class="m-mode pop3d"><b>30</b>giây</button>
+<button data-start="45" class="m-mode pop3d"><b>45</b>giây</button>
+<button data-start="60" class="m-mode pop3d"><b>60</b>giây</button></div>
+<button data-start="Classic" class="m-btn green pop3d">🎣 Chơi cổ điển</button>
+<button data-view="board" class="m-btn ghost pop3d">🏆 Bảng xếp hạng</button></div>`;
+}
+$('menu').addEventListener('click', (e) => {
+    const st = e.target.closest('[data-start]'); if (st) { startGame(st.getAttribute('data-start')); return; }
+    const v = e.target.closest('[data-view]'); if (v) { S.view = v.getAttribute('data-view'); renderMenu(); return; }
+    const t = e.target.closest('[data-tab]'); if (t) { S.boardTab = t.getAttribute('data-tab'); renderMenu(); }
+});
+$('menu').addEventListener('input', (e) => { if (e.target.id === 'nameInput') S.tempName = e.target.value; });
+
+// ================= VÒNG ĐỜI =================
+function startGame(mode) {
+    clearInterval(S.timer);
+    S.bossSpawned = false;
+    S.name = S.tempName.trim().toUpperCase() || 'ẨN DANH';
+    S.state = 'playing'; S.mode = mode; S.view = 'home'; S.timeLeft = mode === 'Classic' ? '∞' : parseInt(mode, 10);
+    S.money = 0; S.combo = 0; S.hookStatus = 'idle'; S.hookY = OT - 20;
+    S.activeCatch = null; S.activeWord = null; S.roundWords = []; S.targetHits = 0; S.target = null;
+    setShake(false); showCatchOnHook(null);
+    const wc = $('wordCard'); if (wc) wc.remove();
+    $('toastWrap').innerHTML = '';
+    $('hud').hidden = false; $('soundWrap').hidden = false;
+    renderMenu(); updateHud(); updateCastBtn();
+    pickTarget();
+    speak(WORDS[S.target].en);
+    if (mode !== 'Classic') {
+        S.timer = setInterval(() => { S.timeLeft -= 1; updateHud(); if (S.timeLeft <= 0) endGame(); }, 1000);
+    }
+}
+function endGame() {
+    clearInterval(S.timer);
+    S.state = 'result';
+    S.leaderboard = trimBoard([...S.leaderboard, { name: S.name || 'ẨN DANH', score: S.money, mode: S.mode }]);
+    S.view = 'home'; if (S.mode !== 'Classic') S.boardTab = S.mode;
+    saveJson('fish_legend_v2', S.leaderboard);
+    S.hookStatus = 'idle'; S.hookY = OT - 20; S.activeCatch = null; S.activeWord = null;
+    S.target = null; S.fish.forEach(styleLabel);
+    setShake(false); showCatchOnHook(null);
+    $('hud').hidden = true; $('soundWrap').hidden = true; $('targetBar').hidden = true;
+    const wc = $('wordCard'); if (wc) wc.remove();
+    renderMenu();
+}
+
+// ================= ĐIỀU KHIỂN =================
+$('stage').addEventListener('pointerdown', (e) => { if (S.state !== 'playing') return; e.preventDefault(); cast(); });
+document.addEventListener('pointerdown', (e) => { if (S.state === 'playing' && !e.target.closest('#soundBtn, #targetBar') && e.target.id !== 'stage' && !e.target.closest('#stage')) cast(); });
+$('soundBtn').addEventListener('click', () => {
+    S.sound = !S.sound;
+    $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
+    if (!S.sound && synth) synth.cancel();
+});
+document.addEventListener('keydown', (e) => {
+    if (S.state !== 'playing') return;
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'Escape'].includes(e.key)) return;
+    e.preventDefault(); cast();
+});
+
+resetFish(); renderMenu(); requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
